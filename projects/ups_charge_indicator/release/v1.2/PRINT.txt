@@ -1,0 +1,4 @@
+UPS charge-indicator bezel v1.2 (PLA, no supports, 0.2 layers, 3 walls, 20 % infill)
+1. fit_frame.stl first (face rim on the bed). Check it snaps onto the board; see README "What the fit frame tells you".
+2. bezel.stl (face down on the bed).
+Board sizes are photo estimates (+-2 mm); every number is in params.scad.
