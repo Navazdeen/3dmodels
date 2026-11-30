@@ -7,6 +7,7 @@ include <bezel.scad>
 part = "all";
 parts = [
   ["bezel","Bezel (snap-on front casing)","PLA",[0,0,25],"#24282c","print=x180"],
+  ["fit_frame","Fit frame (print first)","PLA shown beside the bezel; same walls and hooks",[0,0,25],"#d9641e","print=x180"],
   ["hw_face","UPS front face (reference)","",[0,0,-20],"#2a2d31"],
   ["hw_pcb","Display/USB board (reference)","",[0,0,-8],"#1f7a4a"],
   ["hw_usb","Stacked USB-A (reference)","",[0,0,8],"#b8bec4"],
@@ -18,8 +19,11 @@ checks = [ ["hw_usb","hw_pcb","touch"], ["hw_lcd","hw_pcb","touch"], ["hw_screws
   ["bezel","hw_usb",">=",0.3], ["bezel","hw_lcd",">=",0.3], ["bezel","hw_screws",">=",0.3], ["bezel","hw_pins",">=",0.3],
   ["bezel","hw_pcb",">=",-0.15], ["bezel","hw_pcb","<=",0], ["bezel","hw_face",">=",0], ["bezel","hw_face","<=",0.01] ];
 report = [ ["pcb", pcb], ["gap behind board", gap_back], ["bezel outer", bezel_outer()], ["hook strain % (PLA ok < 1.5)", hook_strain()], ["free height needed above board", free_above()], ["45 deg sight-line margin, top digits", sight_margin()] ];
+assert(hook_strain() < 1.5, "hook strain over 1.5 % (PLA)");
+assert(sight_margin() >= 0, "window top edge hides the top digits when read from 45 deg above");
 module pick(n){ if(part=="all"||part==n) children(); }
 pick("bezel") bezel();
+pick("fit_frame") translate(fit_show) fit_frame();
 pick("hw_face") hw_ups_face();
 pick("hw_pcb") hw_pcb();
 pick("hw_usb") hw_usb();
