@@ -34,11 +34,12 @@ function wf_box() = [view_box[0] - win_clr - win_flare[0] - 1.2, view_box[1] + w
                       view_box[2] - win_clr - win_flare[2] - 1.2, view_box[3] + win_clr + win_flare[3] + 1.2];
 module window_frame() {
   zw = lcd_box[4] + win_gap;  b = wf_box();  zs = face_z - skin;
+  ch = min(frame_ch, zs - zw);   // a short frame gets a skirt no taller than itself (never reaches the LCD)
   intersection() {
     union() {
       bx(b[0], b[1], b[2], b[3], zw, zs + 0.01);
       // 45 deg skirt where the frame meets the face plate
-      frustum(b, [b[0] - frame_ch, b[1] + frame_ch, b[2] - frame_ch, b[3] + frame_ch], zs - frame_ch, zs + 0.01);
+      frustum(b, [b[0] - ch, b[1] + ch, b[2] - ch, b[3] + ch], zs - ch, zs + 0.01);
     }
     cavity();
   }
@@ -59,8 +60,11 @@ module wall_chamfer() {
 module usb_cut() {
   a = [usb_box[0] - usb_clr, usb_box[1] + usb_clr, usb_box[2] - usb_clr, usb_box[3] + usb_clr];
   bx(a[0], a[1], a[2], a[3], face_z - skin - 1, face_z + 1);
-  e = usb_lead[0] * (usb_lead[1] + 0.1) / usb_lead[1];   // same slope, a hair past the face
-  frustum(a, [a[0] - e, a[1] + e, a[2] - e, a[3] + e], face_z - usb_lead[1], face_z + 0.1);
+  // lead-in on each side, cut back where it would leave less than 0.8 of face before the outer chamfer
+  room = [a[0] - (X0 + face_ch) - 0.8, (X1 - face_ch) - a[1] - 0.8, a[2] - (D0 + face_ch) - 0.8, (D1 - face_ch) - a[3] - 0.8];
+  k = (usb_lead[1] + 0.1) / usb_lead[1];                  // same slope, a hair past the face
+  e = [for (r = room) max(0, min(usb_lead[0], r)) * k];
+  frustum(a, [a[0] - e[0], a[1] + e[1], a[2] - e[2], a[3] + e[3]], face_z - usb_lead[1], face_z + 0.1);
 }
 
 // slits that free the hook beams from the wall, up to the skin
@@ -86,10 +90,10 @@ module hook_catches() for (h = [for (x = hook_x_top) [x, 0], for (x = hook_x_bot
     polygon([[-w, ztop], [-(w + s*seat), ztop], [-(w + s*reach), ztop - drop], [-(w + s*reach), ztop - drop - catch_tip], [-w, zf() + 0.01]]);
 }
 
-module posts() for (p = posts) translate([p[0], -p[1], 0]) {
+module posts() for (p = posts) let(ch = len(p) > 2 ? p[2] : post_ch) translate([p[0], -p[1], 0]) {
   cylinder(d = post_d, h = face_z - skin + 0.01);
   // 45 deg flare at the root, on the face plate
-  translate([0, 0, face_z - skin - post_ch]) cylinder(d1 = post_d, d2 = post_d + 2*post_ch, h = post_ch + 0.01);
+  translate([0, 0, face_z - skin - ch]) cylinder(d1 = post_d, d2 = post_d + 2*ch, h = ch + 0.01);
 }
 
 module ribs() {

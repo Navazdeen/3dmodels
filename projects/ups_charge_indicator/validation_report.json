@@ -2,255 +2,255 @@
  {
   "part": "Bezel_snap-on_front_casing",
   "bbox_mm": [
-   92.6,
-   32.1,
-   16.6
+   87.8,
+   32.3,
+   14.6
   ],
-  "volume_mm3": 10039.0,
+  "volume_mm3": 8506.0,
   "watertight": true,
   "winding_ok": true,
   "bodies": 1,
-  "bed_contact_mm2": 1108.0,
-  "wall_min_mm": 0.05,
-  "wall_p1_mm": 1.13,
-  "thin_area_mm2": 173.8,
-  "thin_area_pct": 1.45,
-  "sub_feature_area_mm2": 28.2,
+  "bed_contact_mm2": 1379.0,
+  "wall_min_mm": 0.0,
+  "wall_p1_mm": 1.02,
+  "thin_area_mm2": 306.8,
+  "thin_area_pct": 2.88,
+  "sub_feature_area_mm2": 25.4,
   "thin_regions": [
    {
-    "area_mm2": 32.2,
-    "min_mm": 1.02,
+    "area_mm2": 67.7,
+    "min_mm": 0.89,
     "at_mm": [
-     -45.1,
-     -14.8,
-     8.9
+     -13.3,
+     -15.7,
+     0.8
     ]
    },
    {
-    "area_mm2": 32.2,
+    "area_mm2": 28.0,
     "min_mm": 1.02,
     "at_mm": [
-     -45.1,
-     14.8,
-     8.9
+     42.7,
+     14.9,
+     7.9
+    ]
+   },
+   {
+    "area_mm2": 28.0,
+    "min_mm": 1.02,
+    "at_mm": [
+     42.7,
+     -14.9,
+     7.9
+    ]
+   },
+   {
+    "area_mm2": 28.0,
+    "min_mm": 1.02,
+    "at_mm": [
+     -42.7,
+     -14.9,
+     7.9
+    ]
+   },
+   {
+    "area_mm2": 28.0,
+    "min_mm": 1.02,
+    "at_mm": [
+     -42.7,
+     14.9,
+     7.9
     ]
    },
    {
     "area_mm2": 20.0,
     "min_mm": 0.8,
     "at_mm": [
-     -0.3,
-     15.2,
-     15.6
+     0.0,
+     15.3,
+     13.6
     ]
    },
    {
-    "area_mm2": 17.8,
+    "area_mm2": 15.2,
     "min_mm": 1.02,
     "at_mm": [
-     -44.4,
-     -14.1,
-     9.8
+     42.0,
+     14.2,
+     8.8
     ]
    },
    {
-    "area_mm2": 17.8,
+    "area_mm2": 15.2,
     "min_mm": 1.02,
     "at_mm": [
-     -44.4,
-     14.1,
-     9.8
-    ]
-   },
-   {
-    "area_mm2": 11.9,
-    "min_mm": 0.96,
-    "at_mm": [
-     45.3,
-     -6.4,
-     13.9
-    ]
-   },
-   {
-    "area_mm2": 3.6,
-    "min_mm": 1.16,
-    "at_mm": [
-     -18.4,
-     -13.7,
-     16.3
-    ]
-   },
-   {
-    "area_mm2": 3.6,
-    "min_mm": 1.16,
-    "at_mm": [
-     -1.4,
-     -13.7,
-     16.3
+     -42.0,
+     14.2,
+     8.8
     ]
    }
   ],
-  "overhang_area_mm2": 28.5,
-  "overhang_pct": 0.24,
+  "overhang_area_mm2": 27.1,
+  "overhang_pct": 0.25,
   "bridges": [
    {
     "span_mm": 0.4,
     "area_mm2": 2.4,
-    "z_mm": 15.2
+    "z_mm": 13.2
    },
    {
     "span_mm": 0.4,
     "area_mm2": 2.4,
-    "z_mm": 15.2
+    "z_mm": 13.2
    },
    {
     "span_mm": 0.4,
     "area_mm2": 2.4,
-    "z_mm": 15.2
+    "z_mm": 13.2
    },
    {
     "span_mm": 0.4,
     "area_mm2": 2.4,
-    "z_mm": 15.2
+    "z_mm": 13.2
    }
   ],
   "issues": [
-   "WARN thin wall 1.02 mm over 32.2 mm2 at [-45.1, -14.8, 8.9]",
-   "WARN thin wall 1.02 mm over 32.2 mm2 at [-45.1, 14.8, 8.9]",
-   "WARN thin wall 0.8 mm over 20.0 mm2 at [-0.3, 15.2, 15.6]",
-   "WARN thin wall 1.02 mm over 17.8 mm2 at [-44.4, -14.1, 9.8]",
-   "WARN thin wall 1.02 mm over 17.8 mm2 at [-44.4, 14.1, 9.8]",
-   "WARN thin wall 0.96 mm over 11.9 mm2 at [45.3, -6.4, 13.9]",
-   "WARN thin wall 1.16 mm over 3.6 mm2 at [-18.4, -13.7, 16.3]",
-   "WARN thin wall 1.16 mm over 3.6 mm2 at [-1.4, -13.7, 16.3]",
-   "WARN 28.5 mm2 overhang > 45.0 deg"
+   "WARN thin wall 0.89 mm over 67.7 mm2 at [-13.3, -15.7, 0.8]",
+   "WARN thin wall 1.02 mm over 28.0 mm2 at [42.7, 14.9, 7.9]",
+   "WARN thin wall 1.02 mm over 28.0 mm2 at [42.7, -14.9, 7.9]",
+   "WARN thin wall 1.02 mm over 28.0 mm2 at [-42.7, -14.9, 7.9]",
+   "WARN thin wall 1.02 mm over 28.0 mm2 at [-42.7, 14.9, 7.9]",
+   "WARN thin wall 0.8 mm over 20.0 mm2 at [0.0, 15.3, 13.6]",
+   "WARN thin wall 1.02 mm over 15.2 mm2 at [42.0, 14.2, 8.8]",
+   "WARN thin wall 1.02 mm over 15.2 mm2 at [-42.0, 14.2, 8.8]",
+   "WARN 27.1 mm2 overhang > 45.0 deg"
   ],
   "verdict": "WARN"
  },
  {
   "part": "Fit_frame_print_first",
   "bbox_mm": [
-   92.6,
-   32.1,
-   16.6
+   87.8,
+   32.3,
+   14.6
   ],
-  "volume_mm3": 7603.0,
+  "volume_mm3": 6316.0,
   "watertight": true,
   "winding_ok": true,
   "bodies": 1,
-  "bed_contact_mm2": 740.0,
+  "bed_contact_mm2": 690.0,
   "wall_min_mm": 0.14,
-  "wall_p1_mm": 1.1,
-  "thin_area_mm2": 169.9,
-  "thin_area_pct": 1.71,
+  "wall_p1_mm": 0.89,
+  "thin_area_mm2": 306.8,
+  "thin_area_pct": 3.57,
   "sub_feature_area_mm2": 25.4,
   "thin_regions": [
    {
-    "area_mm2": 32.2,
-    "min_mm": 1.02,
+    "area_mm2": 67.7,
+    "min_mm": 0.89,
     "at_mm": [
-     -45.1,
-     -14.8,
-     8.9
+     -13.3,
+     -15.7,
+     0.8
     ]
    },
    {
-    "area_mm2": 32.2,
+    "area_mm2": 28.0,
     "min_mm": 1.02,
     "at_mm": [
-     -45.1,
-     14.8,
-     8.9
+     42.7,
+     14.9,
+     7.9
+    ]
+   },
+   {
+    "area_mm2": 28.0,
+    "min_mm": 1.02,
+    "at_mm": [
+     42.7,
+     -14.9,
+     7.9
+    ]
+   },
+   {
+    "area_mm2": 28.0,
+    "min_mm": 1.02,
+    "at_mm": [
+     -42.7,
+     -14.9,
+     7.9
+    ]
+   },
+   {
+    "area_mm2": 28.0,
+    "min_mm": 1.02,
+    "at_mm": [
+     -42.7,
+     14.9,
+     7.9
     ]
    },
    {
     "area_mm2": 20.0,
     "min_mm": 0.8,
     "at_mm": [
-     -0.3,
-     15.2,
-     15.6
+     0.0,
+     15.3,
+     13.6
     ]
    },
    {
-    "area_mm2": 17.8,
+    "area_mm2": 15.2,
     "min_mm": 1.02,
     "at_mm": [
-     -44.4,
-     -14.1,
-     9.8
+     42.0,
+     14.2,
+     8.8
     ]
    },
    {
-    "area_mm2": 17.8,
+    "area_mm2": 15.2,
     "min_mm": 1.02,
     "at_mm": [
-     -44.4,
-     14.1,
-     9.8
-    ]
-   },
-   {
-    "area_mm2": 11.9,
-    "min_mm": 0.96,
-    "at_mm": [
-     45.3,
-     -6.4,
-     13.9
-    ]
-   },
-   {
-    "area_mm2": 3.6,
-    "min_mm": 1.16,
-    "at_mm": [
-     -18.4,
-     -13.7,
-     16.3
-    ]
-   },
-   {
-    "area_mm2": 3.6,
-    "min_mm": 1.16,
-    "at_mm": [
-     -1.4,
-     -13.7,
-     16.3
+     -42.0,
+     14.2,
+     8.8
     ]
    }
   ],
   "overhang_area_mm2": 27.1,
-  "overhang_pct": 0.27,
+  "overhang_pct": 0.31,
   "bridges": [
    {
     "span_mm": 0.4,
     "area_mm2": 2.4,
-    "z_mm": 15.2
+    "z_mm": 13.2
    },
    {
     "span_mm": 0.4,
     "area_mm2": 2.4,
-    "z_mm": 15.2
+    "z_mm": 13.2
    },
    {
     "span_mm": 0.4,
     "area_mm2": 2.4,
-    "z_mm": 15.2
+    "z_mm": 13.2
    },
    {
     "span_mm": 0.4,
     "area_mm2": 2.4,
-    "z_mm": 15.2
+    "z_mm": 13.2
    }
   ],
   "issues": [
-   "WARN thin wall 1.02 mm over 32.2 mm2 at [-45.1, -14.8, 8.9]",
-   "WARN thin wall 1.02 mm over 32.2 mm2 at [-45.1, 14.8, 8.9]",
-   "WARN thin wall 0.8 mm over 20.0 mm2 at [-0.3, 15.2, 15.6]",
-   "WARN thin wall 1.02 mm over 17.8 mm2 at [-44.4, -14.1, 9.8]",
-   "WARN thin wall 1.02 mm over 17.8 mm2 at [-44.4, 14.1, 9.8]",
-   "WARN thin wall 0.96 mm over 11.9 mm2 at [45.3, -6.4, 13.9]",
-   "WARN thin wall 1.16 mm over 3.6 mm2 at [-18.4, -13.7, 16.3]",
-   "WARN thin wall 1.16 mm over 3.6 mm2 at [-1.4, -13.7, 16.3]",
+   "WARN thin wall 0.89 mm over 67.7 mm2 at [-13.3, -15.7, 0.8]",
+   "WARN thin wall 1.02 mm over 28.0 mm2 at [42.7, 14.9, 7.9]",
+   "WARN thin wall 1.02 mm over 28.0 mm2 at [42.7, -14.9, 7.9]",
+   "WARN thin wall 1.02 mm over 28.0 mm2 at [-42.7, -14.9, 7.9]",
+   "WARN thin wall 1.02 mm over 28.0 mm2 at [-42.7, 14.9, 7.9]",
+   "WARN thin wall 0.8 mm over 20.0 mm2 at [0.0, 15.3, 13.6]",
+   "WARN thin wall 1.02 mm over 15.2 mm2 at [42.0, 14.2, 8.8]",
+   "WARN thin wall 1.02 mm over 15.2 mm2 at [-42.0, 14.2, 8.8]",
    "WARN 27.1 mm2 overhang > 45.0 deg"
   ],
   "verdict": "WARN"

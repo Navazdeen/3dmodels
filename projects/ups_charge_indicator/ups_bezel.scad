@@ -21,6 +21,7 @@ checks = [ ["hw_usb","hw_pcb","touch"], ["hw_lcd","hw_pcb","touch"], ["hw_screws
 report = [ ["pcb", pcb], ["gap behind board", gap_back], ["bezel outer", bezel_outer()], ["hook strain % (PLA ok < 1.5)", hook_strain()], ["free height needed above board", free_above()], ["45 deg sight-line margin, top digits", sight_margin()] ];
 assert(hook_strain() < 1.5, "hook strain over 1.5 % (PLA)");
 assert(sight_margin() >= 0, "window top edge hides the top digits when read from 45 deg above");
+assert(max(win_flare) < face_z - (lcd_box[4] + win_gap + win_land), "window flare steeper than 45 deg: overhang when printed face down");
 module pick(n){ if(part=="all"||part==n) children(); }
 pick("bezel") bezel();
 pick("fit_frame") translate(fit_show) fit_frame();
