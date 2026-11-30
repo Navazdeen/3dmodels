@@ -7,4 +7,5 @@ out=$(${PY:-$([ -x ~/umote/.venv/bin/python ] && echo ~/umote/.venv/bin/python |
 echo "$out"
 if [ $rc -ne 0 ] || echo "$out" | grep -q "Traceback" || echo "$out" | grep -qE "CHECK (FAIL|\?)|[1-9][0-9]* FAIL|ERROR|NOT WATERTIGHT|NON-MANIFOLD|EMPTY|[1-9][0-9]* overlapping|Assertion|PIECES"; then
   echo "check.sh: FAIL"; exit 1; fi
+python3 test_catches.py || { echo "check.sh: FAIL"; exit 1; }
 echo "check.sh: PASS"

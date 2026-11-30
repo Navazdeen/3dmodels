@@ -12,7 +12,7 @@ view_box = [39.2, 81.6, 5.0, 25.8];        // lit glass you read
 pin_top  = [50, 72, 0.5, 3.5];             // LCD pin rows (x0, x1, d0, d1)
 pin_bot  = [50, 72, 26.5, 28.3];
 usb_legs = [3.0, 21.0, 1.0, 18.5];         // USB through-hole legs/tabs behind the board
-pads     = [77, 88.2, 0, 2.2];             // wire pads (wires leave from the back)
+pads     = [77, 87.5, 0, 2.2];              // wire pads (wires leave from the back)
 screw_l  = [26.4, 9.8, 7.6];               // x, d, head Ø
 screw_r  = [85.6, 7.8, 7.5];
 screw_head_h = 2.0;
@@ -25,3 +25,37 @@ face_margin = [6, 8, 6, 10];        // left, right, top, bottom around the PCB
 function zb() = -pcb[2];            // PCB back face z
 function zf() = -pcb[2] - gap_back; // UPS face z
 module bx(x0, x1, d0, d1, z0, z1) translate([x0, -d1, z0]) cube([x1 - x0, d1 - d0, z1 - z0]);
+
+// ---- bezel ----
+clr      = 0.3;      // board edge to cavity wall
+wall     = 1.6;
+skin     = 2.0;
+face_z   = 13.5;     // outer face above the PCB front (USB stack ends 0.5 inside it)
+r_out    = 4.0;      // plan-view corner radius
+r_cav    = 1.0;      // cavity corner radius (largest that still clears the sharp PCB corner)
+face_ch  = 1.2;      // 45 deg chamfer on the face edge
+win_clr  = 0.25;     // window opening beyond the lit glass, at the LCD
+win_gap  = 0.5;      // window frame stands this far in front of the LCD
+win_flare = [2.6, 2.6, 4.0, 1.6];  // left, right, top, bottom: widening from frame to face (top = 45 deg, for reading from above)
+digit_d  = 6.5;      // top of the digits, down from the PCB top edge
+usb_clr  = 0.4;
+usb_lead = 0.8;
+hook     = [0.8, 6.0, 0.6, 0.1];   // catch behind the PCB, beam width, slit width, clearance behind the PCB
+hook_x_top = [25, 42];
+hook_x_bot = [25, 80];
+post_d   = 3.5;
+posts    = [[2.4, 24.0], [27.0, 24.0], [28.5, 2.6], [86.0, 25.6]];  // bare board spots (x, d)
+rib      = [0.4, 0.0];   // rib width, interference with the board end edge (0 = nominal touch)
+rib_d    = [14, 20];     // left rib d, right rib d
+notch    = [10, 0.8, 2.0];  // pry notch: width, depth into the wall, height from the back
+
+function bezel_outer() = [pcb[0] + 2*(clr+wall), pcb[1] + 2*(clr+wall), face_z - zf()];
+function hook_len()    = face_z - skin - zf();
+function hook_strain() = round(1.5 * wall * (hook[0] + clr) / pow(hook_len(), 2) * 1000) / 10;
+function free_above()  = clr + wall + hook[0] + clr;
+function sight_margin() = let(zw = lcd_box[4] + win_gap,
+    edge_at_face = view_box[2] - win_clr - win_flare[2],         // window top edge at the face (d)
+    edge_at_frame = view_box[2] - win_clr,
+    line_at_face  = digit_d - (face_z - lcd_box[4]),              // 45 deg line from the digit top
+    line_at_frame = digit_d - (zw - lcd_box[4]))
+  min(line_at_face - edge_at_face, line_at_frame - edge_at_frame);
