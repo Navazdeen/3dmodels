@@ -44,6 +44,8 @@ usb_clr  = 0.4;
 usb_lead = [0.8, 1.0];   // lead-in chamfer: width, depth (under 45 deg for face-down printing)
 hook     = [0.8, 6.0, 0.6, 0.1];   // catch behind the PCB, beam width, slit width, clearance behind the PCB
 catch_tip = 0.5;     // square face at the catch tip (no knife edge)
+release_ang = 30;    // release face on each catch: the bezel pulls off without breaking a hook
+slit_relief = 1.4;   // round end on each slit at the beam root (no sharp notch across the layers)
 hook_x_top = [25, 42];
 hook_x_bot = [25, 80];
 post_d   = 3.5;
@@ -54,8 +56,8 @@ notch    = [10, 0.8, 2.0];  // pry notch: width, depth into the wall, height fro
 
 function bezel_outer() = [pcb[0] + 2*clr + wall + wall_r, pcb[1] + 2*(clr+wall), face_z - zf()];
 function hook_len()    = face_z - skin - zf();
-function hook_strain() = round(1.5 * wall * (hook[0] + clr) / pow(hook_len(), 2) * 1000) / 10;
-function free_above()  = clr + wall + hook[0] + clr;
+function hook_strain() = round(1.5 * wall * hook[0] / pow(hook_len(), 2) * 1000) / 10;   // tip deflects hook[0] to pass the PCB edge
+function free_above()  = clr + wall + hook[0];   // top wall + its outward travel, above the PCB top edge
 function sight_margin() = let(zw = lcd_box[4] + win_gap,
     edge_at_face = view_box[2] - win_clr - win_flare[2],         // window top edge at the face (d)
     edge_at_frame = view_box[2] - win_clr,

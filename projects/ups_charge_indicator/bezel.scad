@@ -51,17 +51,23 @@ module usb_cut() {
 module hook_slits() for (h = [for (x = hook_x_top) [x, 0], for (x = hook_x_bot) [x, 1]]) {
   x = h[0];  bot = h[1] == 1;
   dA = bot ? pcb[1] + clr - 0.5 : D0 - 1;  dB = bot ? D1 + 1 : -clr + 0.5;
-  for (sx = [x - hook[1]/2 - hook[2], x + hook[1]/2]) bx(sx, sx + hook[2], dA, dB, zf() - 1, face_z - skin);
+  for (sx = [x - hook[1]/2 - hook[2], x + hook[1]/2]) {
+    bx(sx, sx + hook[2], dA, dB, zf() - 1, face_z - skin);
+    translate([sx + hook[2]/2, -dB, face_z - skin]) rotate([-90, 0, 0]) cylinder(d = slit_relief, h = dB - dA, $fn = 24);
+  }
 }
 
-// catch: flat top 0.1 behind the PCB back, square tip, entry ramp down to the wall end at the UPS face
+// catch: flat seat 0.1 behind the PCB back out to just past the PCB edge, then a release face
+// (pulling the bezel off cams the hooks outward instead of snapping them), square tip,
+// entry ramp down to the wall end at the UPS face
 module hook_catches() for (h = [for (x = hook_x_top) [x, 0], for (x = hook_x_bot) [x, 1]]) {
   x = h[0];  bot = h[1] == 1;
   reach = hook[0] + clr;  ztop = zb() - hook[3];
   w = (bot ? pcb[1] + clr : -clr);          // wall's inner face (d)
   s = bot ? -1 : 1;                          // inward direction in d
   translate([x - hook[1]/2, 0, 0]) rotate([90, 0, 90]) linear_extrude(hook[1])
-    polygon([[-w, ztop], [-(w + s*reach), ztop], [-(w + s*reach), ztop - catch_tip], [-w, zf() + 0.01]]);
+    let(seat = clr + 0.1, drop = (reach - seat) * tan(release_ang))
+    polygon([[-w, ztop], [-(w + s*seat), ztop], [-(w + s*reach), ztop - drop], [-(w + s*reach), ztop - drop - catch_tip], [-w, zf() + 0.01]]);
 }
 
 module posts() for (p = posts) translate([p[0], -p[1], 0]) cylinder(d = post_d, h = face_z - skin + 0.01);
@@ -71,7 +77,8 @@ module ribs() {
   bx(pcb[0] - rib[1], pcb[0] + clr + 0.01, rib_d[1] - rib[0]/2, rib_d[1] + rib[0]/2, zb(), 2);
 }
 
-module screw_pocket() translate([screw_r[0], -screw_r[1], -0.6]) cylinder(d = screw_r[2] + 2*0.4, h = screw_head_h + 1.0);
+// open to the back: the head (and the spring behind it) slide in as the bezel is pressed on
+module screw_pocket() translate([screw_r[0], -screw_r[1], zf() - 1]) cylinder(d = screw_r[2] + 2*0.4, h = -zf() + 1 + screw_head_h + 0.4);
 
 module pry_notch() bx(pcb[0]/2 - notch[0]/2, pcb[0]/2 + notch[0]/2, D1 - notch[1], D1 + 1, zf() - 1, zf() + notch[2]);
 
@@ -79,12 +86,13 @@ module bezel_body() difference() { outer_body(); cavity(); }
 
 module bezel() difference() {
   union() {
-    difference() { bezel_body(); hook_slits(); }
+    bezel_body();
     window_frame();
     posts();
     ribs();
     hook_catches();
   }
+  hook_slits();
   window_cut();
   usb_cut();
   screw_pocket();
@@ -92,14 +100,16 @@ module bezel() difference() {
 }
 
 // Fit frame: the bezel's walls, hooks, ribs, screw pocket and pry notch at full height,
-// held together by a fit_rim-wide strip of face. No window, USB opening or posts.
+// held together by a fit_rim-wide strip of face (with the USB opening). No window or posts.
 module fit_frame() difference() {
   union() {
-    difference() { bezel_body(); hook_slits(); }
+    bezel_body();
     ribs();
     hook_catches();
   }
   rrect(-clr + fit_rim, pcb[0] + clr - fit_rim, -clr + fit_rim, pcb[1] + clr - fit_rim, r_cav, 0, face_z + 1);
+  hook_slits();
+  usb_cut();          // the rim would otherwise sit on top of the USB stack
   screw_pocket();
   pry_notch();
 }
