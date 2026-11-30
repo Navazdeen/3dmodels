@@ -1,4 +1,4 @@
-# UPS charge-indicator bezel v1.0
+# UPS charge-indicator bezel v1.1
 
 A snap-on front casing for the battery voltage / charge display board (backlit
 segment LCD + stacked double USB-A) fitted to the lower front of a Sesto Dx 600 UPS.
@@ -14,8 +14,15 @@ photos suggest about 3 mm, which leaves almost no margin.
 
 - Design: [design.md](design.md) · Plan: [plan.md](plan.md)
 - Interactive 3D viewer: `ups_bezel.html`. Pull it apart, cut through it, measure.
-- Release (STLs, viewer, zip, checksums): `release/v1.0/`, also on copyparty
-  `/stl/ups_charge_indicator/v1.0/`.
+- Release (STLs, viewer, zip, checksums): `release/v1.1/`, also on copyparty
+  `/stl/ups_charge_indicator/v1.1/` (v1.0 is kept there too).
+
+**v1.1:** every feature that rises from the face plate now has a 45° chamfer at its root for strength:
+- posts: 1.5 mm flare;
+- window frame: 1.0 mm skirt;
+- inside corner between the walls and the face: 1.0 mm.
+
+The top-middle post moved to (29.5, 3.4) to clear a hook slit.
 
 ## Print list (PLA, Kobra 2 Neo, no supports)
 
@@ -58,7 +65,7 @@ All numbers are in `params.scad`. Change them there, then run `bash check.sh`.
 - **Clash and clearance checks.** The bezel stays at least 0.3 mm from the USB stack, the LCD, the screw heads and the pins/legs behind the board. It touches the board only at its posts and ribs, and sits on the UPS face.
 - **Design asserts.** Hook strain must stay under 1.5 % for PLA. The 45° sight line from the top digits must clear the window edge.
 - **`test_catches.py`.** All four hooks must reach behind the board, on both the bezel and the fit frame.
-- **`test_assembly.py`.** Pressing the bezel and the fit frame straight on must not run into the USB stack, the LCD, the screw heads or the solder joints. Every hook slit must stay open up to the beam root.
+- **`test_assembly.py`.** Pressing the bezel and the fit frame straight on must not run into the USB stack, the LCD, the screw heads or the solder joints. Every hook slit must stay open up to the beam root. Every post, the window frame and the wall-to-face corner must have its root chamfer.
 
 Print checks: `asm.py ups_bezel.scad --print --walls 1.2` and
 `common/tools/validate_stl.py`. They find no overhang except the catches. The thinnest walls are 0.8 mm (catches, pry notch) and 1.0 mm at the rounded corners (`validation_report.json`).

@@ -4,6 +4,8 @@
 push_on <part>: the part is pressed straight on along -z, so every board-mounted
     reference part (except the PCB itself, which the hooks flex past) sweeps
     toward -z through the part. That swept volume must not touch it.
+roots <part>: everything rising from the face plate (posts, window frame, walls) has a
+    chamfered root: probes beside each root must be fully filled (nothing left over).
 slits <part>: the slits that free each hook beam must stay empty all the way
     up to the skin, or a beam is fused short and stiffer than hook_strain() says.
 Usage: python3 test_assembly.py push_on bezel | slits fit_frame ..."""
@@ -18,6 +20,18 @@ intersection() {{ {part}();
   union() {{ sw() hw_usb(); sw() hw_lcd();
     for (s = [screw_l, screw_r]) sw() translate([s[0], -s[1], 0]) cylinder(d = s[2], h = screw_head_h);
     for (b = [pin_top, pin_bot]) sw() bx(b[0], b[1], b[2], b[3], 0, 1.0); }} }}""",
+    # thin probes just beside each root (posts, window frame, walls) 0.2-0.4 below the skin:
+    # a chamfer/fillet there fills them; a bare 90 deg corner leaves them empty
+    "roots": """module ring(p) translate([p[0], -p[1], face_z - skin - 0.4]) difference() {{
+  cylinder(r = post_d/2 + 0.6, h = 0.2); translate([0,0,-1]) cylinder(r = post_d/2 + 0.2, h = 2); }}
+module probes() {{
+  if ("{part}" == "bezel") {{   // the fit frame has no posts or window frame
+    for (p = posts) ring(p);
+    // just outside the window frame's top edge, mid-length
+    bx(55, 65, wf_box()[2] - 0.6, wf_box()[2] - 0.2, face_z - skin - 0.4, face_z - skin - 0.2); }}
+  // just inside the cavity's top wall, between hooks and USB
+  bx(55, 65, -clr + 0.2, -clr + 0.6, face_z - skin - 0.4, face_z - skin - 0.2); }}
+difference() {{ probes(); {part}(); }}""",
     # slit volumes below the beam roots (the round reliefs above them are allowed to meet solid)
     "slits": "intersection() {{ {part}(); hook_slits(); translate([-50,-80,zf()-2]) cube([200,160,face_z-skin-0.05-zf()+2]); }}",
 }
@@ -49,7 +63,7 @@ def run(test, part):
         return volume(stl)
 
 if __name__ == "__main__":
-    args = sys.argv[1:] or ["push_on", "bezel", "push_on", "fit_frame", "slits", "bezel", "slits", "fit_frame"]
+    args = sys.argv[1:] or ["push_on", "bezel", "push_on", "fit_frame", "slits", "bezel", "slits", "fit_frame", "roots", "bezel", "roots", "fit_frame"]
     bad = 0
     for test, part in zip(args[::2], args[1::2]):
         v = run(test, part)
