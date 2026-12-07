@@ -14,3 +14,6 @@ Hardware: 6025 12 V fan + 4x M3x30 self-tap; 4x M3x10 self-tap (arms to base); 8
 Type-C 2S charger 37x18; MT3608 (set 12 V before closing); HW-687 PWM board (knob on the front, nut flush).
 Optional: 2 pieces of 1.75 mm clear filament as charger LED light pipes.
 Board sizes come from seller listings (+-1 mm); every number is in fume_extractor.scad.
+Checked before release: fit_check.py (every part against every other, bought parts +0.5 mm, tray drops out,
+boards lift out, head swings -15..45 deg) and validate_stl.py (walls, bodies, overhangs) on every part.
+v1.1 replaces v1.0: cells moved off the M6 bosses, cell stop no longer into the shell wall, hinge teeth play.

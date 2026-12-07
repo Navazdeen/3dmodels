@@ -1,0 +1,8 @@
+{
+  "_doc": "Thread bands for tools/validate_stl.py, print frame: [cx, cy, r_min, r_max, z0, z1]. From fume_extractor.scad: axle thr_len 10 at the top, knob_thr 10.5 from the open end, screw thread above the 2.7 head, M6 bosses at boss6 (base printed top-down: z = bh - world z).",
+  "axle":  [[0, 0, 4.9, 6.1, 18.9, 29.2]],
+  "knob":  [[0, 0, 5.0, 6.7, 0.0, 11.0]],
+  "screw": [[0, 0, 2.3, 3.1, 2.5, 15.2]],
+  "base":  [[45.1, 39.1, 2.3, 3.9, 20.8, 33.5], [-45.1, 39.1, 2.3, 3.9, 20.8, 33.5],
+            [45.1, -39.1, 2.3, 3.9, 20.8, 33.5], [-45.1, -39.1, 2.3, 3.9, 20.8, 33.5]]
+}

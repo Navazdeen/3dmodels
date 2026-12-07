@@ -16,6 +16,7 @@ Checks
 Usage: python3 validate_stl.py part.stl [part2.stl ...] [--json out.json]
 """
 import sys, json, argparse
+import json, os
 import numpy as np
 import trimesh
 
@@ -43,6 +44,15 @@ def thickness(mesh):
         l2, r2, _ = mesh.ray.intersects_location(o2, -n[near], multiple_hits=False)
         t[near] = np.inf
         t[near[r2]] = STEP + np.linalg.norm(l2 - o2[r2], axis=1)
+    # Rays still graze thread flanks and knurls. Confirm every face under 1 mm by probing into the
+    # solid (signed distance, no rays): its thickness is the first depth that leaves the material.
+    thin = np.where(t < 1.0)[0]
+    if len(thin):
+        probe = np.full(len(thin), 1.0)
+        for d in (0.9, 0.7, 0.5, 0.35, 0.2, 0.1, 0.05):
+            sd = trimesh.proximity.signed_distance(mesh, c[thin] - n[thin] * d)   # > 0 inside
+            probe[sd < 0] = d
+        t[thin] = np.maximum(t[thin], probe)
     return t
 
 
@@ -78,6 +88,16 @@ def analyse(path):
     t = thickness(m)
     finite = np.isfinite(t)
     w = t[finite]; a = area[finite]
+    # thread bands (stl/thread_zones.json, print frame: [cx, cy, r_min, r_max, z0, z1] per vertical thread):
+    # ISO teeth are triangles, crest P/8 wide, so their tips always read thin; leave them out, say how much
+    in_thread = np.zeros(len(t), bool)
+    zf = os.path.join(os.path.dirname(os.path.abspath(path)), "thread_zones.json")
+    if os.path.exists(zf):
+        for cx, cy, r0, r1, z0, z1 in json.load(open(zf)).get(os.path.basename(path)[:-4], []):
+            cc = m.triangles_center; rr = np.hypot(cc[:, 0] - cx, cc[:, 1] - cy)
+            in_thread |= (rr >= r0) & (rr <= r1) & (cc[:, 2] >= z0) & (cc[:, 2] <= z1)
+    r["thread_band_mm2"] = round(float(area[in_thread].sum()), 1)
+    finite = finite & ~in_thread
     thin = finite & (t < WALL_MIN)
     tiny = finite & (t < FEATURE_MIN)
     r["wall_min_mm"] = round(float(w.min()), 2)

@@ -83,22 +83,22 @@ pot_z = lid_t + pwm_stand + 1.6 + pot_axis_h;     // 15.8 knob axis height
 bush_d = 7.0 + 0.4; nut_af = 10 + 0.4; nut_t = 1.8 + 0.2; pot_boss = 1.1;
 
 // Type-C boost charger 37 x 18 (USB-C at the rear end; CR/OK LEDs at the far end)
-chg_l = 37; chg_w = 18; chg_x = 11; chg_post = 2;
+chg_l = 37; chg_w = 18; chg_x = 12; chg_post = 2;   // rim 1.65..22.35: clear of the cell stop bar and the MT3608 rim
 usb_w = 8.94 + 0.76; usb_hgt = 3.26 + 0.64; usb_over = 0.8;   // MEASURE receptacle overhang past PCB
-chg_y1 = bd / 2 - wall - 0.2;               // rear PCB edge
+chg_y1 = bd / 2 - wall - slide_clr - 0.2;   // rear PCB edge, 0.2 before the USB filler tongue
 chg_z = lid_t + chg_post;                   // PCB bottom
 usb_z = chg_z + 1.6 + 1.63;
 led_from_end = 5; led_dx = 2.5;             // MEASURE
 
 // MT3608 36 x 17 x 6.25 (set 12 V on the bench before closing the base)
-mt_l = 36; mt_w = 17; mt_x = 31.5; mt_y1 = 31;   // clear of the rear-right M6 boss
+mt_l = 36; mt_w = 17; mt_x = 33; mt_y1 = 29;   // rim ends y 30.35, below the rear-right M6 boss; above the PWM board
 
 // HX-2S-JH10 BMS 40 x 17 x 3.5
-bms_l = 40; bms_w = 17; bms_t = 3.5; bms_x = -16.5; bms_y = -31;   // clear of the front-left M6 boss
+bms_l = 40; bms_w = 17; bms_t = 3.5; bms_x = -13; bms_y = -36;   // front, between the front-left M6 boss and the PWM board, in front of the cells
 bms_rail = 1.5;
 
 // 2 x 18650 as a 2S pack (nickel strip), lying front-to-back on the left
-cell_d = 18.5; cell_len = 66; cell_xs = [-41, -21.5]; cell_y = 13; cell_rise = 1.5;
+cell_d = 18.5; cell_len = 66; cell_xs = [-28.3, -8.8]; cell_y = 10; cell_rise = 1.5;   // inboard of the M6 bosses (x <= -39.1)
 cell_z = lid_t + cell_rise + cell_d / 2;
 
 /* =================== helpers =================== */
@@ -128,20 +128,22 @@ module teardrop_x(d, l) {   // hole along X, pointed toward +Z (print-up)
 // 24-tooth radial rosette in the XY plane, teeth pointing +Z, valleys at z = 0.
 // One closed polyhedron (sawtooth ring ri..ro sitting on a base down to z = -b): no
 // tooth-to-tooth unions, so CGAL leaves no slivers.
-module rosette(n = rose_n, ri = rose_ri, ro = rose_ro, h = rose_th, phase = 0, b = 0.3) {
-    m = 2 * n;                                   // valley/ridge profile points
-    th = [for (j = [0:m-1]) phase - 180 / n + j * 180 / n];
-    zt = [for (j = [0:m-1]) j % 2 == 0 ? 0 : h];
+module rosette(n = rose_n, ri = rose_ri, ro = rose_ro, h = rose_th, phase = 0, b = 0.3, flat = 1.5) {
+    // per tooth: valley start, valley end (flat, `flat` deg wide), crest. Mating rosettes then meet
+    // with ~0.2 mm normal clearance on the flanks instead of coincident faces.
+    P = 360 / n; m = 3 * n;
+    th = [for (k = [0:n-1], q = [0:2]) phase - P / 2 + k * P + (q == 0 ? -flat / 2 : q == 1 ? flat / 2 : P / 2)];
+    zt = [for (k = [0:n-1], q = [0:2]) q == 2 ? h : 0];
     function I(j) = j % m; function O(j) = m + j % m; function IB(j) = 2 * m + j % m; function OB(j) = 3 * m + j % m;
     pts = concat([for (j = [0:m-1]) [ri * cos(th[j]), ri * sin(th[j]), zt[j]]],
                  [for (j = [0:m-1]) [ro * cos(th[j]), ro * sin(th[j]), zt[j]]],
                  [for (j = [0:m-1]) [ri * cos(th[j]), ri * sin(th[j]), -b]],
                  [for (j = [0:m-1]) [ro * cos(th[j]), ro * sin(th[j]), -b]]);
     faces = [for (j = [0:m-1]) each [
-        [I(j), I(j+1), O(j+1)], [I(j), O(j+1), O(j)],            // top
-        [IB(j), OB(j), OB(j+1)], [IB(j), OB(j+1), IB(j+1)],      // bottom
-        [OB(j), O(j), O(j+1)], [OB(j), O(j+1), OB(j+1)],         // outer wall
-        [IB(j), IB(j+1), I(j+1)], [IB(j), I(j+1), I(j)]]];       // inner wall
+        [I(j), I(j+1), O(j+1)], [I(j), O(j+1), O(j)],
+        [IB(j), OB(j), OB(j+1)], [IB(j), OB(j+1), IB(j+1)],
+        [OB(j), O(j), O(j+1)], [OB(j), O(j+1), OB(j+1)],
+        [IB(j), IB(j+1), I(j+1)], [IB(j), I(j+1), I(j)]]];
     polyhedron(points = pts, faces = faces, convexity = 4);
 }
 
@@ -193,7 +195,7 @@ module grill() {
     difference() {
         union() {
             pod(plate_s, plate_s, plate_t, plate_r, r_bot = 2, bot_tear = true);
-            translate([0, 0, plate_t - eps]) linear_extrude(pad_t) difference() {
+            translate([0, 0, plate_t - eps]) linear_extrude(pad_t - 0.5) difference() {   // stops 0.5 short of the fan face
                 rrect(cage_o, cage_o, 4); rrect(cage_o - 2 * cage_wall, cage_o - 2 * cage_wall, 3);
             }
         }
@@ -344,7 +346,7 @@ module lid() {
                 for (x = [-1, 1], y = [0, 1]) translate([pwm_x + x * (pwm_w / 2 - 2.5), -bd / 2 + wall + pot_boss + 8 + y * 16, 0]) cylinder(d = 5, h = pwm_stand, $fn = 20);
             }
             // filler tongues that close the bottom notches flush
-            translate([pot_x - bush_d / 2 + snug_clr, -bd / 2, 0]) cube([bush_d - 2 * snug_clr, wall + pot_boss + slide_clr + eps, pot_z - bush_d / 2 - snug_clr]);
+            translate([pot_x - bush_d / 2 + snug_clr, -bd / 2, 0]) cube([bush_d - 2 * snug_clr, wall + pot_boss - 0.2, pot_z - bush_d / 2 - snug_clr]);   // ends 0.2 before the pot body
             translate([chg_x - usb_w / 2 + snug_clr, bd / 2 - wall - slide_clr - eps, 0]) cube([usb_w - 2 * snug_clr, wall + slide_clr + eps, usb_z - usb_hgt / 2 - snug_clr]);
         }
         nut_recess(); usb_counterbore();
@@ -398,18 +400,18 @@ module b_fan() head_to_world() translate([0, 0, fan_z0 + fan_t / 2]) difference(
     rrect3(fan_s, fan_s, fan_t, 3); cylinder(d = 57, h = fan_t + 2, center = true); }
 module b_fan_hub() head_to_world() translate([0, 0, fan_z0]) { cylinder(d = 26, h = fan_t);
     for (a = [0:60:359]) rotate([0, 0, a]) translate([0, -1, 4]) rotate([18, 0, 0]) cube([28, 2, fan_t - 8]); }
-module b_pad() head_to_world() translate([0, 0, hdp - plate_t - pad_t / 2 - 0.3]) rrect3(pad_s, pad_s, pad_t, 3);
+module b_pad() head_to_world() translate([0, 0, hdp - plate_t - pad_t / 2]) rrect3(pad_s, pad_s, pad_t, 3);   // plate back face to fan face
 module b_magnets() {
     head_to_world() for (x = [-1, 1], y = [-1, 1]) translate([x * mag_xy, y * mag_xy, hdp - plate_t - mag_h]) cylinder(d = 4, h = 2 * mag_h);
 }
 module b_cells() for (cx = cell_xs) translate([cx, cell_y, cell_z]) rotate([90, 0, 0]) cylinder(d = 18, h = 65, center = true);
 module b_bms() translate([bms_x, bms_y, lid_t + bms_rail + 0.8]) rrect3(bms_l, bms_w, 1.6, 0.5);
 module b_charger() translate([chg_x, chg_y1 - chg_l / 2, chg_z + 0.8]) { rrect3(chg_w, chg_l, 1.6, 0.5);
-    translate([0, chg_l / 2 - 3.5 + usb_over, 1.6]) rrect3(8.9, 7.3, 3.3, 1.2); }
+    translate([0, chg_l / 2 + usb_over - 3.65, usb_z - chg_z - 0.8]) rrect3(8.94, 7.3, 3.26, 1.2); }   // receptacle on the PCB, past its edge by usb_over
 module b_mt3608() translate([mt_x, mt_y1 - mt_l / 2, lid_t + 1 + 0.8]) { rrect3(mt_w, mt_l, 1.6, 0.5);
     translate([0, 4, 3]) cube([10, 10, 4.5], center = true); }
 module b_pwm() { translate([pwm_x, -bd / 2 + wall + pot_boss + 16, lid_t + pwm_stand + 0.8]) rrect3(pwm_w, pwm_l, 1.6, 0.5);
-    translate([pot_x, -bd / 2 + wall + pot_boss + 6, pot_z]) rotate([90, 0, 0]) { cylinder(d = 16, h = 9); cylinder(d = 7, h = 16); } }
+    translate([pot_x, -bd / 2 + wall + pot_boss + 9, pot_z]) rotate([90, 0, 0]) { cylinder(d = 16, h = 9); cylinder(d = 7, h = 16); } }   // body against the pot boss, bushing through the wall
 module b_pwm_knob() translate([pot_x, -bd / 2 - 0.2, pot_z]) rotate([90, 0, 0]) cylinder(d = 20, h = 12);
 module b_wires() color("red") let($fn = 10) {
     // fan lead: down the right arm channel into the base, on to the PWM board
