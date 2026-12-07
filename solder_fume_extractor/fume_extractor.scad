@@ -28,7 +28,7 @@ $fn = 64;
 eps = 0.01;
 
 /* ---------------- fits (memory: fdm-fit-design-spec) ---------------- */
-thread_clr = 0.25;   // radial, from thread_test.stl: update after the coupon print
+thread_clr = 0.35;   // radial, measured: thread_test 3-notch nuts ran on both M12 and M6 (PLA, Kobra 2 Neo, 2026-12-07)
 slide_clr  = 0.25;   // grill cage in head opening, lid in shell
 snug_clr   = 0.15;   // hex flange, boards that must not rattle
 loose_clr  = 0.30;   // board pockets
