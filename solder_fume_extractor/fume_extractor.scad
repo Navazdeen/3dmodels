@@ -33,7 +33,7 @@ slide_clr  = 0.25;   // grill cage in head opening, lid in shell
 snug_clr   = 0.15;   // hex flange, boards that must not rattle
 loose_clr  = 0.30;   // board pockets
 bore_clr   = 0.20;   // axle in arm (rotating)
-mag_d = 4.2; mag_h = 2.05;  // Ø4 x 2 magnet, face flush
+mag_d = 4.2; mag_h = 1.35;  // Ø4 x 1.3 magnet (user, 2026-12-07), pocket 0.05 deeper so the face sits flush
 
 /* ---------------- fan + filter ---------------- */
 fan_s = 60; fan_t = 25; fan_hole_c = 50; fan_screw_d = 2.5;
@@ -311,11 +311,30 @@ module base() {
 }
 
 /* =================== LID / ELECTRONICS TRAY (prints as is) =================== */
-module rim(w, d, h, clr, open_back = false) {   // pocket rim around a w x d board
+// 45 deg root chamfer under a wall footprint (2D child), built in 0.2 mm layer steps so it prints
+// exactly as modelled; each step is offset by what the 45 deg line allows at its top (conservative).
+root_r = 1.2;      // default root chamfer (memory fdm-fit-design-spec: fillet the root >= 0.5 x wall)
+module root_chamfer(r = root_r, s = 0.2) {
+    n = max(1, round(r / s));
+    for (i = [0:n-1]) translate([0, 0, i * r / n - (i == 0 ? eps : 0)])
+        linear_extrude(r / n + 2 * eps) offset(delta = r - (i + 1) * r / n) children();
+}
+// the pocket a rim leaves: full size above ri, shrunk near the floor by what the inner chamfer takes
+module pocket_cut(h, ri, s = 0.2) {
+    translate([0, 0, ri]) linear_extrude(h + 2) children();
+    n = max(1, round(ri / s));
+    for (i = [0:n-1]) translate([0, 0, i * ri / n - (i == 0 ? 1 : 0)])
+        linear_extrude(ri / n + (i == 0 ? 1 : 0) + eps) offset(delta = -(ri - (i + 1) * ri / n)) children();
+}
+// pocket rim around a w x d board; ro = outside root chamfer, ri = inside one (keep it below the board:
+// ri <= board bottom above the floor + clr, so the board edge never lands on it)
+module rim(w, d, h, clr, open_back = false, ri = root_r, ro = root_r) {
+    W = w + 2 * clr + 2.4; D = d + 2 * clr + 2.4;
     difference() {
-        linear_extrude(h) rrect(w + 2 * clr + 2.4, d + 2 * clr + 2.4, 1.5);
-        translate([0, 0, -1]) linear_extrude(h + 2) rrect(w + 2 * clr, d + 2 * clr, 0.5);
-        if (open_back) translate([-(w + 4) / 2, d / 2 - 1, -1]) cube([w + 4, 5, h + 2]);
+        union() { linear_extrude(h) rrect(W, D, 1.5); root_chamfer(ro) rrect(W, D, 1.5); }
+        if (ri > 0) pocket_cut(h, ri) rrect(w + 2 * clr, d + 2 * clr, 0.5);
+        else translate([0, 0, -1]) linear_extrude(h + 2) rrect(w + 2 * clr, d + 2 * clr, 0.5);
+        if (open_back) translate([-(w + 4) / 2, d / 2 - 1, -1]) cube([w + 4, 5 + ro, h + 2]);
         for (s = [-1, 1]) translate([s * (w / 2 + clr), 0, h]) cube([4, 10, 2.4], center = true);   // finger notches to lift the board out
     }
 }
@@ -326,24 +345,28 @@ module lid() {
             translate([0, 0, lid_t - eps]) {
                 // cells: two saddles per cell + end stops
                 for (cx = cell_xs, y = [cell_y - 22, cell_y + 22]) translate([cx, y, 0]) difference() {
-                    translate([-8, -3, 0]) cube([16, 6, cell_rise + 5]);
+                    union() { translate([-8, -3, 0]) cube([16, 6, cell_rise + 5]); root_chamfer() square([16, 6], center = true); }
                     translate([0, 4, cell_rise + cell_d / 2]) rotate([90, 0, 0]) cylinder(d = cell_d + 0.6, h = 8);
                 }
-                for (y = [cell_y - cell_len / 2 - 2.2, cell_y + cell_len / 2 + 0.6]) translate([cell_xs[0] - 9, y, 0]) cube([cell_xs[1] - cell_xs[0] + 18, 1.6, 6]);
+                for (y = [cell_y - cell_len / 2 - 2.2, cell_y + cell_len / 2 + 0.6]) translate([cell_xs[0] - 9, y, 0]) {
+                    cube([cell_xs[1] - cell_xs[0] + 18, 1.6, 6]);
+                    root_chamfer(1.0) translate([0, 0]) square([cell_xs[1] - cell_xs[0] + 18, 1.6]);   // 1.0: the cell's rounded end clears it
+                }
                 // BMS: rails + rim
-                translate([bms_x, bms_y, 0]) { rim(bms_l, bms_w, bms_rail + 2, loose_clr); for (y = [-5, 5]) translate([-bms_l / 2, y - 1, 0]) cube([bms_l, 2, bms_rail]); }
+                translate([bms_x, bms_y, 0]) { rim(bms_l, bms_w, bms_rail + 2, loose_clr, ri = bms_rail - 0.2); for (y = [-5, 5]) translate([-bms_l / 2, y - 1, 0]) { cube([bms_l, 2, bms_rail]); root_chamfer(0.6) square([bms_l, 2]); } }
                 // charger: posts + snug rim, open toward the USB wall
                 translate([chg_x, chg_y1 - chg_l / 2, 0]) {
-                    rim(chg_w, chg_l, chg_post + 2.4, snug_clr, open_back = true);
-                    for (x = [-1, 1], y = [-1, 1]) translate([x * (chg_w / 2 - 2), y * (chg_l / 2 - 4), 0]) cylinder(d = 3, h = chg_post, $fn = 16);
+                    rim(chg_w, chg_l, chg_post + 2.4, snug_clr, open_back = true, ri = chg_post - 0.2);
+                    for (x = [-1, 1], y = [-1, 1]) translate([x * (chg_w / 2 - 2), y * (chg_l / 2 - 4), 0]) {
+                        cylinder(d = 3, h = chg_post, $fn = 16); cylinder(d1 = 3 + 2 * 0.8, d2 = 3, h = 0.8, $fn = 16); }
                 }
                 // MT3608: snug rim, sits on two edge rails (pins clear)
                 translate([mt_x, mt_y1 - mt_l / 2, 0]) {
-                    rim(mt_w, mt_l, 3.4, snug_clr);
-                    for (x = [-1, 1]) translate([x * (mt_w / 2 - 1), 0, 0.5]) cube([2, mt_l - 10, 1], center = true);
+                    rim(mt_w, mt_l, 3.4, snug_clr, ri = 0.8);   // board sits 1.0 up on its rails
+                    for (x = [-1, 1]) translate([x * (mt_w / 2 - 1), 0, 0]) { translate([0, 0, 0.5]) cube([2, mt_l - 10, 1], center = true); root_chamfer(0.4) square([2, mt_l - 10], center = true); }
                 }
                 // PWM board standoffs (board hangs on its pot nut in the front wall)
-                for (x = [-1, 1], y = [0, 1]) translate([pwm_x + x * (pwm_w / 2 - 2.5), -bd / 2 + wall + pot_boss + 8 + y * 16, 0]) cylinder(d = 5, h = pwm_stand, $fn = 20);
+                for (x = [-1, 1], y = [0, 1]) translate([pwm_x + x * (pwm_w / 2 - 2.5), -bd / 2 + wall + pot_boss + 8 + y * 16, 0]) { cylinder(d = 5, h = pwm_stand, $fn = 20); cylinder(d1 = 5 + 2 * root_r, d2 = 5, h = root_r, $fn = 20); }
             }
             // filler tongues that close the bottom notches flush
             translate([pot_x - bush_d / 2 + snug_clr, -bd / 2, 0]) cube([bush_d - 2 * snug_clr, wall + pot_boss - 0.2, pot_z - bush_d / 2 - snug_clr]);   // ends 0.2 before the pot body

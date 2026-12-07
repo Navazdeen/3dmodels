@@ -147,7 +147,7 @@ def boards_lift_out(p):
 BH, AXLE_H = 36, 48     # fume_extractor.scad: bh, axle_h
 # parts that go through the shell wall on purpose, as plan boxes (x0, x1, y0, y1)
 THROUGH = {"PWM board": [(-60, 60, -60, -46.0, "pot bushing through the front wall")],
-           "charger": [(-60, 60, 46.0, 60, "USB-C receptacle into its rear opening")]}
+           "charger": [(-60, 60, 46.9, 60, "rear PCB edge and USB-C receptacle at the rear opening")]}
 
 
 def inside_footprint(p, margin=0.3):
@@ -160,10 +160,11 @@ def inside_footprint(p, margin=0.3):
     bad = []
     for k in ["cells", "BMS", "charger", "MT3608", "PWM board", "screws"]:
         v = p[k].vertices
-        v2 = trimesh.transform_points(v, np.linalg.inv(T))[:, :2]
+        keep = np.ones(len(v), bool)
+        for (x0, x1, y0, y1, why) in THROUGH.get(k, []):   # designed to pass through the wall (world x-y)
+            keep &= ~((v[:, 0] >= x0) & (v[:, 0] <= x1) & (v[:, 1] >= y0) & (v[:, 1] <= y1))
+        v2 = trimesh.transform_points(v[keep], np.linalg.inv(T))[:, :2]
         out = [x for x in v2[::7] if not shrink.contains(Point(x))]
-        for (x0, x1, y0, y1, why) in THROUGH.get(k, []):   # designed to pass through the wall
-            out = [x for x in out if not (x0 <= x[0] <= x1 and y0 <= x[1] <= y1)]
         if out:
             bad.append((k, len(out)))
     return bad
