@@ -33,6 +33,16 @@ def thickness(mesh):
     t = np.full(len(c), np.inf)
     d = np.linalg.norm(locs - origins[idx_ray], axis=1)
     t[idx_ray] = d
+    # Finely faceted curved surfaces (threads, knurls) make a ray from one sliver hit its
+    # neighbour at ~0 mm. Step 0.05 mm further along the ray and cast again for those faces;
+    # a genuinely thin wall still shows up as ~0.05 + its real thickness.
+    STEP = 0.05
+    near = np.where(t < STEP)[0]
+    if len(near):
+        o2 = origins[near] - n[near] * STEP
+        l2, r2, _ = mesh.ray.intersects_location(o2, -n[near], multiple_hits=False)
+        t[near] = np.inf
+        t[near[r2]] = STEP + np.linalg.norm(l2 - o2[r2], axis=1)
     return t
 
 
