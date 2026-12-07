@@ -6,7 +6,8 @@
 // sweeping or self-intersection, so CGAL booleans stay robust.
 //
 // Print threads with their axis vertical. Recommended radial clearance per side
-// comes from thread_test.scad (default 0.25 for PETG on a 0.4 nozzle).
+// comes from thread_test.scad. At 0.2 mm layers a pure radial clearance is not enough (the layer steps eat
+// ~0.37 mm radially, 2026-12-07): use clr for the crests and flank for the axial room.
 //
 // metric_thread(d, pitch, length, clr=0, internal=false, fn=64)
 //   external (bolt) : major Ø = d - 2*ext_clr where ext_clr = internal ? 0 : clr
@@ -22,7 +23,9 @@ function _iso_prof(u) =        // u in [0,1): 1 = crest (major), 0 = root (minor
 
 function _mod(a, m) = a - m * floor(a / m);
 
-module metric_thread(d, pitch, length, clr = 0, internal = false, fn = 64, spp = 16) {
+// flank (internal only): extra axial gap per flank, mm. FDM layers print each flank as steps standing
+// half a layer proud, which eats axial room; widening the groove buys it back without losing thread depth.
+module metric_thread(d, pitch, length, clr = 0, internal = false, fn = 64, spp = 16, flank = 0) {
     H      = 0.8660254 * pitch;
     depth  = 0.5413 * pitch;          // same profile both ways: the clearance is a pure radial offset
     r_maj  = d / 2 + (internal ? clr : -clr);
@@ -33,7 +36,9 @@ module metric_thread(d, pitch, length, clr = 0, internal = false, fn = 64, spp =
         [for (j = [0:M], i = [0:N-1])
             let(z = j * length / M, a = i * 360 / N,
                 u = _mod(z - pitch * a / 360, pitch) / pitch,
-                r = r_min + (r_maj - r_min) * _iso_prof(u))
+                fa = internal ? flank / pitch : 0,
+                pr = max(_iso_prof(_mod(u - fa, 1)), _iso_prof(_mod(u + fa, 1))),
+                r = r_min + (r_maj - r_min) * pr)
             [r * cos(a), r * sin(a), z]],
         [[0, 0, 0], [0, 0, length]]);
     B = (M + 1) * N; T = B + 1;

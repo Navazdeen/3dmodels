@@ -46,7 +46,8 @@ def thread_test():
         rs = radial_extent(m, zs, sc); rs = rs[rs < d]          # the stub outline only
         bolt_max, bolt_min = rs.max(), rs.min()
         check(abs(bolt_max - d / 2) < 0.08, f'{name} bolt major r {bolt_max:.3f} ~ {d/2}')
-        for clr, nc in zip([0.15, 0.25, 0.35], nuts):
+        clrs = [0.25, 0.30, 0.35] if name == 'M12' else [0.20, 0.25, 0.30]   # coupon v2 radial clr (flank 0.15 on top)
+        for clr, nc in zip(clrs, nuts):
             rn = radial_extent(m, 4.0, nc); rn = rn[rn < d / 2 + 1.0]   # bore outline only
             gap_crest = rn.min() - bolt_min          # nut crest vs bolt root
             gap_root = rn.max() - bolt_max           # nut root vs bolt crest

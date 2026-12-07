@@ -28,7 +28,14 @@ $fn = 64;
 eps = 0.01;
 
 /* ---------------- fits (memory: fdm-fit-design-spec) ---------------- */
-thread_clr = 0.35;   // radial, measured: thread_test 3-notch nuts ran on both M12 and M6 (PLA, Kobra 2 Neo, 2026-12-07)
+// Printed threads at 0.2 mm layers: the layer steps eat ~0.37 mm of pure radial clearance (simulated on the
+// sliced STLs, 2026-12-07: the 0.35 coupon nuts and the v1.3 knob jammed after 1.5-2.5 turns). So the nut
+// cutters get a moderate radial clr for crest/root plus an axial flank gap. Left after 0.2 mm slicing:
+// coupon v2 picked the loosest nuts: M12 0.35/0.15 (+0.24 mm left after slicing, 63 % of the depth engaged),
+// M6 0.30/0.15 (+0.15 mm, 44 %). So the real prints need ~0.1 mm more than the sliced-STL simulation says.
+m12_clr = 0.35; m12_flank = 0.15;   // coupon v2 (2026-12-07): the 3-notch nuts ran full length on both threads
+m6_clr  = 0.30; m6_flank  = 0.15;
+m12_spp = 32;   m6_spp = 24;           // rings per pitch: coarser ones fill the profile's inside corners
 slide_clr  = 0.25;   // grill cage in head opening, lid in shell
 snug_clr   = 0.15;   // hex flange, boards that must not rattle
 loose_clr  = 0.30;   // board pockets
@@ -212,7 +219,7 @@ module axle() {
             rotate([0, 0, 0]) cylinder(d = flange_af / cos(30), h = flange_t, $fn = 6);   // vertices on ±X
             translate([0, 0, flange_t - eps]) cylinder(d = axle_d, h = smooth_len + eps);
             translate([0, 0, flange_t + smooth_len - eps]) intersection() {
-                metric_thread(axle_d, 1.75, thr_len, clr = 0, fn = 64, spp = 12);
+                metric_thread(axle_d, 1.75, thr_len, clr = 0, fn = 64, spp = m12_spp);
                 thread_chamfer_cutter(axle_d, thr_len, c = 1.0);
             }
         }
@@ -231,9 +238,9 @@ module knob() {
             pod(knob_d, knob_d, knob_l, knob_d / 2 - 0.01, r_bot = 0.8, bot_tear = true, r_top = 3);
             for (k = [0:17]) rotate(k * 20) translate([knob_d / 2, 0, 2]) cylinder(d = 3, h = knob_l - 5, $fn = 16);
         }
-        translate([0, 0, -1]) metric_thread(axle_d, 1.75, knob_thr + 1, clr = thread_clr, internal = true, fn = 64, spp = 12);
-        nut_countersink(axle_d, thread_clr, 1.0);
-        translate([0, 0, knob_thr - eps]) cylinder(h = axle_d / 2 + thread_clr + 0.2, r1 = axle_d / 2 + thread_clr, r2 = 0, $fn = 48);   // 45° roof
+        translate([0, 0, -1]) metric_thread(axle_d, 1.75, knob_thr + 1, clr = m12_clr, internal = true, fn = 64, spp = m12_spp, flank = m12_flank);
+        nut_countersink(axle_d, m12_clr, 1.0);
+        translate([0, 0, knob_thr - eps]) cylinder(h = axle_d / 2 + m12_clr + 0.2, r1 = axle_d / 2 + m12_clr, r2 = 0, $fn = 48);   // 45° roof
     }
 }
 
@@ -270,8 +277,8 @@ module usb_notch()  {
 module usb_counterbore() { translate([chg_x, bd / 2 - 1.4, usb_z]) rotate([-90, 0, 0]) linear_extrude(3) rrect(13, 7.5, 3); }
 module m6_internal() {
     for (x = [-1, 1], y = [-1, 1]) translate([x * boss6[0], y * boss6[1], lid_t - 1]) {
-        metric_thread(6, 1.0, m6_len + 1, clr = thread_clr, internal = true, fn = 48, spp = 10);
-        translate([0, 0, 1]) nut_countersink(6, thread_clr, 0.8);
+        metric_thread(6, 1.0, m6_len + 1, clr = m6_clr, internal = true, fn = 48, spp = m6_spp, flank = m6_flank);
+        translate([0, 0, 1]) nut_countersink(6, m6_clr, 0.8);
     }
 }
 
@@ -390,7 +397,7 @@ module screw_m6() {
         union() {
             cylinder(h = 2.7, r1 = 6.0, r2 = 3.3, $fn = 48);
             translate([0, 0, 2.7 - eps]) intersection() {
-                metric_thread(6, 1.0, m6_len, clr = 0, fn = 48, spp = 10);
+                metric_thread(6, 1.0, m6_len, clr = 0, fn = 48, spp = m6_spp);
                 thread_chamfer_cutter(6, m6_len, c = 0.6);
             }
         }
