@@ -22,13 +22,13 @@ function _iso_prof(u) =        // u in [0,1): 1 = crest (major), 0 = root (minor
 
 function _mod(a, m) = a - m * floor(a / m);
 
-module metric_thread(d, pitch, length, clr = 0, internal = false, fn = 64) {
+module metric_thread(d, pitch, length, clr = 0, internal = false, fn = 64, spp = 16) {
     H      = 0.8660254 * pitch;
     depth  = 0.5413 * pitch;          // same profile both ways: the clearance is a pure radial offset
     r_maj  = d / 2 + (internal ? clr : -clr);
     r_min  = r_maj - depth;
     N      = fn;
-    M      = max(2, ceil(length / (pitch / 16)));
+    M      = max(2, ceil(length / (pitch / spp)));   // spp = z steps per pitch
     pts = concat(
         [for (j = [0:M], i = [0:N-1])
             let(z = j * length / M, a = i * 360 / N,

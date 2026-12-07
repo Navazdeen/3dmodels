@@ -54,7 +54,27 @@ def thread_test():
                   f'{name} nut clr {clr}: radial gaps {gap_crest:.3f} / {gap_root:.3f}')
 
 
+def assembly_checks():
+    """Head swing vs base top, and wire window coverage (values mirror fume_extractor.scad)."""
+    h = load('head.stl')
+    if h is None: return
+    print('assembly')
+    bh, axle_h, hdp = 36, 48, 45
+    v = h.vertices - [0, 0, hdp / 2]
+    v = np.c_[v[:, 0], -v[:, 2], v[:, 1]]                 # head frame -> world at tilt 0
+    worst = 1e9
+    for t in range(-15, 46, 5):
+        a = np.radians(t); c, s_ = np.cos(a), np.sin(a)
+        z = v[:, 1] * s_ + v[:, 2] * c + bh + axle_h
+        worst = min(worst, z.min() - bh)
+    check(worst >= 1.5, f'head clears base top over -15..45 deg by {worst:.2f} mm (>= 1.5)')
+    # wire window: world-down in the head frame is at 180 - tilt deg; window 165 +- 55, wire needs +-20
+    need = [180 - t for t in (-15, 45)]
+    check(all(abs(n - 165) + 20 <= 55 for n in need), f'axle window 110-220 deg covers wire exits {need} with 20 deg margin')
+
+
 if __name__ == '__main__':
     thread_test()
+    assembly_checks()
     print('FAILED: %d' % len(fails) if fails else 'ALL OK')
     sys.exit(1 if fails else 0)
