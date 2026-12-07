@@ -393,6 +393,58 @@ module assembly() {
     paint([0.95, 0.45, 0.12]) for (s = [-1, 1]) translate([s * (arm_x0 + arm_t), 0, bh + axle_h]) rotate([0, s * 90, 0]) knob();
 }
 
+/* ---- viewer pieces: each in the assembled pose (world frame), bought parts as simple stand-ins ---- */
+module b_fan() head_to_world() translate([0, 0, fan_z0 + fan_t / 2]) difference() {
+    rrect3(fan_s, fan_s, fan_t, 3); cylinder(d = 57, h = fan_t + 2, center = true); }
+module b_fan_hub() head_to_world() translate([0, 0, fan_z0]) { cylinder(d = 26, h = fan_t);
+    for (a = [0:60:359]) rotate([0, 0, a]) translate([0, -1, 4]) rotate([18, 0, 0]) cube([28, 2, fan_t - 8]); }
+module b_pad() head_to_world() translate([0, 0, hdp - plate_t - pad_t / 2 - 0.3]) rrect3(pad_s, pad_s, pad_t, 3);
+module b_magnets() {
+    head_to_world() for (x = [-1, 1], y = [-1, 1]) translate([x * mag_xy, y * mag_xy, hdp - plate_t - mag_h]) cylinder(d = 4, h = 2 * mag_h);
+}
+module b_cells() for (cx = cell_xs) translate([cx, cell_y, cell_z]) rotate([90, 0, 0]) cylinder(d = 18, h = 65, center = true);
+module b_bms() translate([bms_x, bms_y, lid_t + bms_rail + 0.8]) rrect3(bms_l, bms_w, 1.6, 0.5);
+module b_charger() translate([chg_x, chg_y1 - chg_l / 2, chg_z + 0.8]) { rrect3(chg_w, chg_l, 1.6, 0.5);
+    translate([0, chg_l / 2 - 3.5 + usb_over, 1.6]) rrect3(8.9, 7.3, 3.3, 1.2); }
+module b_mt3608() translate([mt_x, mt_y1 - mt_l / 2, lid_t + 1 + 0.8]) { rrect3(mt_w, mt_l, 1.6, 0.5);
+    translate([0, 4, 3]) cube([10, 10, 4.5], center = true); }
+module b_pwm() { translate([pwm_x, -bd / 2 + wall + pot_boss + 16, lid_t + pwm_stand + 0.8]) rrect3(pwm_w, pwm_l, 1.6, 0.5);
+    translate([pot_x, -bd / 2 + wall + pot_boss + 6, pot_z]) rotate([90, 0, 0]) { cylinder(d = 16, h = 9); cylinder(d = 7, h = 16); } }
+module b_pwm_knob() translate([pot_x, -bd / 2 - 0.2, pot_z]) rotate([90, 0, 0]) cylinder(d = 20, h = 12);
+module b_wires() color("red") let($fn = 10) {
+    // fan lead: down the right arm channel into the base, on to the PWM board
+    hull() { translate([arm_xc, -2, bh + axle_h - 8]) sphere(d = 2.5); translate([arm_xc, -2, bh + 4]) sphere(d = 2.5); }
+    hull() { translate([arm_xc, -2, bh + 4]) sphere(d = 2.5); translate([arm_xc - 6, -2, bh - 6]) sphere(d = 2.5); }
+    hull() { translate([arm_xc - 6, -2, bh - 6]) sphere(d = 2.5); translate([pwm_x, -bd / 2 + 30, lid_t + 9]) sphere(d = 2.5); }
+    // pack to BMS, BMS to charger, charger to MT3608, MT3608 to PWM
+    hull() { translate([cell_xs[1], cell_y - 34, cell_z]) sphere(d = 2); translate([bms_x, bms_y + 9, lid_t + 6]) sphere(d = 2); }
+    hull() { translate([bms_x + 20, bms_y, lid_t + 6]) sphere(d = 2); translate([chg_x, chg_y1 - chg_l, lid_t + 6]) sphere(d = 2); }
+    hull() { translate([chg_x + 9, chg_y1 - 20, lid_t + 6]) sphere(d = 2); translate([mt_x - 8, mt_y1 - 10, lid_t + 7]) sphere(d = 2); }
+    hull() { translate([mt_x, mt_y1 - mt_l, lid_t + 7]) sphere(d = 2); translate([pwm_x + 4, -bd / 2 + wall + 30, lid_t + 9]) sphere(d = 2); }
+}
+module rrect3(w, d, h, r) translate([0, 0, -h / 2]) linear_extrude(h) rrect(w, d, r);
+
+if (PART == "asm_base")   base();
+if (PART == "asm_lid")    lid();
+if (PART == "asm_arm_r")  translate([arm_x0, 0, bh]) arm(true);
+if (PART == "asm_arm_l")  mirror([1, 0, 0]) translate([arm_x0, 0, bh]) arm(false);
+if (PART == "asm_head")   head_to_world() head();
+if (PART == "asm_grill")  head_to_world() translate([0, 0, hdp]) mirror([0, 0, 1]) grill();
+if (PART == "asm_axles")  head_to_world() for (s = [-1, 1]) axle_in_head(s) axle();
+if (PART == "asm_knobs")  for (s = [-1, 1]) translate([s * (arm_x0 + arm_t), 0, bh + axle_h]) rotate([0, s * 90, 0]) knob();
+if (PART == "asm_screws") for (x = [-1, 1], y = [-1, 1]) translate([x * boss6[0], y * boss6[1], 0]) screw_m6();   // head flush in the lid countersink
+if (PART == "asm_b_fan") b_fan();
+if (PART == "asm_b_fan_hub") b_fan_hub();
+if (PART == "asm_b_pad") b_pad();
+if (PART == "asm_b_magnets") b_magnets();
+if (PART == "asm_b_cells") b_cells();
+if (PART == "asm_b_bms") b_bms();
+if (PART == "asm_b_charger") b_charger();
+if (PART == "asm_b_mt3608") b_mt3608();
+if (PART == "asm_b_pwm") b_pwm();
+if (PART == "asm_b_pwm_knob") b_pwm_knob();
+if (PART == "asm_wires") b_wires();
+
 /* =================== PART SELECTOR (print orientation) =================== */
 if (PART == "head")     head();
 if (PART == "grill")    grill();

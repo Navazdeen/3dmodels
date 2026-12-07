@@ -27,8 +27,8 @@ module metric_thread(d, pitch, length, clr = 0, internal = false, fn = 64, spp =
     depth  = 0.5413 * pitch;          // same profile both ways: the clearance is a pure radial offset
     r_maj  = d / 2 + (internal ? clr : -clr);
     r_min  = r_maj - depth;
-    N      = fn;
-    M      = max(2, ceil(length / (pitch / spp)));   // spp = z steps per pitch
+    N      = is_undef($tq) ? fn : max(16, round(fn * $tq));        // $tq < 1: coarse preview threads (viewer only)
+    M      = max(2, ceil(length / (pitch / (is_undef($tq) ? spp : max(4, round(spp * $tq))))));   // spp = z steps per pitch
     pts = concat(
         [for (j = [0:M], i = [0:N-1])
             let(z = j * length / M, a = i * 360 / N,
