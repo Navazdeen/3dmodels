@@ -7,7 +7,9 @@ Every STL is already in its print orientation: do not rotate.
    Screw each nut ALL the way down: the first 1-2 turns are only the lead-in.
 2. axle.stl x2 and knob.stl x2: check that the knob runs onto the axle thread.
 3. head.stl (back face on the bed)     grill.stl (grill face on the bed)
-4. arm_r.stl + arm_l.stl (lying flat; arm_r carries the fan-wire channel)
+4. arm_r.stl + arm_l.stl (lying flat; arm_r has the open fan-wire slot) + wire_cover.stl (wide face down)
+   Fan wire: through the axle, out of its window, press it into arm_r's slot past the clip ribs, then slide
+   wire_cover UP into the dovetail from the arm's foot. Screw the arm into the base: the base holds the cover in.
 5. base.stl (top face on the bed, about 3 h)  lid.stl (electronics tray)  screw.stl x4
 
 Hardware: 6025 12 V fan + 4x M3x30 self-tap; 4x M3x10 self-tap (arms to base); 8x magnet 4x1.3 mm
@@ -17,6 +19,8 @@ Optional: 2 pieces of 1.75 mm clear filament as charger LED light pipes.
 Board sizes come from seller listings (+-1 mm); every number is in fume_extractor.scad.
 Checked before release: fit_check.py (every part against every other, bought parts +0.5 mm, tray drops out,
 boards lift out, head swings -15..45 deg) and validate_stl.py (walls, bodies, overhangs) on every part.
+v1.5: right arm's buried wire tunnel replaced by an open slot with clip ribs and a sliding dovetail cover
+      (wire_cover.stl, new); the base's right tenon slot has a pocket for the cover's foot.
 v1.4: printed threads made for 0.2 mm layers (coupon v2, 3 notches on both): M12 knob 0.35 radial + 0.15 flank,
       M6 bosses 0.30 radial + 0.15 flank; finer thread mesh. Run the knob the FULL length on the axle to check.
 v1.3: printed-thread clearance 0.35 radial only (jammed after 1.5 turns at 0.2 mm layers).

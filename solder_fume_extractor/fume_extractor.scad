@@ -261,9 +261,44 @@ module arm(channel = true) {
         }
         translate([-5, 0, axle_h]) rotate([0, 90, 0]) cylinder(d = axle_d + 2 * bore_clr, h = arm_t + 10);
         for (y = [-12, 12]) translate([arm_t / 2, y, -1]) cylinder(d = 2.5, h = 11, $fn = 20);
-        if (channel) translate([arm_t / 2 - 1.5, -2, -tenon[2] - 1]) cube([3, 4, axle_h + tenon[2] + 1]);
+        if (channel) wire_slot();
     }
+    // clip ribs: the slot narrows to wire_clip just under the cover, so the lead stays in while the cover goes on
+    // pointed ribs, 4 mm long, from the rebate floor 1.6 mm down the slot walls
+    if (channel) for (z = clip_zs, sy = [-1, 1]) yz_extrude(arm_t - dv_d - 1.6, arm_t - dv_d)
+        polygon([[sy * (wire_w / 2 + 0.3), z - 2], [sy * wire_w / 2, z - 2], [sy * wire_clip / 2, z], [sy * wire_w / 2, z + 2], [sy * (wire_w / 2 + 0.3), z + 2]]);
 }
+
+/* =================== FAN-WIRE SLOT + SLIDING COVER (right arm, arm frame) ===================
+   The fan lead lies in a slot open on the arm's outer face (the bed face, so no supports). A strip slides up into a
+   60° dovetail rebate over it from the bottom before the arm goes into the base. The rebate's closed top end (under
+   the knob) and the floor of the base's tenon slot trap it; the 0.2 mm clearance follows the sliding-fit rule. */
+wire_w   = 3.4;                    // slot width (fan lead 2 x 26 AWG, ~1.3 x 2.6 flat)
+wire_clip = 2.0;                   // gap between the clip ribs
+slot_x0  = 2.5;                    // slot floor (inner side), open to arm_t
+slot_dp  = arm_t - slot_x0 - 1.6;  // slot depth below the rebate
+dv_d     = 1.6;                    // rebate depth
+dv_w     = 7.0;                    // rebate width at the arm face
+dv_ang   = 60;                     // flank angle to the face
+dv_top   = axle_h - 10.5;          // closed top end, hidden under the knob (r 12)
+cov_clr  = 0.20;                   // sliding fit
+cov_t    = dv_d - 0.1 - 0.2;       // 0.1 behind, 0.2 below the face: never proud under the knob
+cov_bot  = -tenon[2];              // foot in the base slot pocket, 0.2 above its floor
+clip_zs  = [8, 20, 30];
+function dv_half(x) = dv_w / 2 + (arm_t - x) / tan(dv_ang);      // rebate half width at depth x (arm frame)
+module dv_section(c = 0) offset(delta = -c) polygon([[arm_t + 1, -dv_half(arm_t + 1)], [arm_t - dv_d, -dv_half(arm_t - dv_d)],
+                                                   [arm_t - dv_d, dv_half(arm_t - dv_d)], [arm_t + 1, dv_half(arm_t + 1)]]);
+module wire_slot() {
+    translate([slot_x0, -wire_w / 2, -tenon[2] - 1]) cube([arm_t - slot_x0 + 1, wire_w, axle_h + tenon[2] + 1]);
+    translate([0, 0, -tenon[2] - 1]) linear_extrude(dv_top + tenon[2] + 1) dv_section();        // rebate, open at the bottom
+    // the tenon is cut back under the rebate so the cover can slide in from below
+    translate([arm_t - dv_d - 0.2, -dv_half(arm_t - dv_d) - 0.4, -tenon[2] - 1]) cube([dv_d + 1.2, 2 * dv_half(arm_t - dv_d) + 0.8, tenon[2] + 1 + eps]);
+}
+module wire_cover_asm() intersection() {           // in place, arm frame
+    translate([0, 0, cov_bot]) linear_extrude(dv_top - cov_clr - cov_bot) dv_section(cov_clr);
+    translate([arm_t - dv_d + 0.1, -10, cov_bot - 1]) cube([cov_t, 20, dv_top + 10]);
+}
+module wire_cover() translate([0, 0, -(arm_t - dv_d + 0.1)]) rotate([0, -90, 0]) wire_cover_asm();   // wide (inner) face on the bed
 
 /* =================== BASE SHELL (assembled orientation) =================== */
 module pot_notch()  { translate([pot_x, -bd / 2 - 1, 0]) { rotate([-90, 0, 0]) translate([0, -pot_z, 0]) cylinder(d = bush_d, h = wall + pot_boss + 2); translate([-bush_d / 2, 0, -1]) cube([bush_d, wall + pot_boss + 2, pot_z + 1]); } }
@@ -307,6 +342,8 @@ module base() {
             for (y = [-12, 12]) translate([s * arm_xc, y, ceil_z - 5]) cylinder(d = 3.4, h = 10, $fn = 20);
         }
         translate([arm_xc, 0, ceil_z - 5]) cylinder(d = 5, h = 10, $fn = 24);
+        // wire-cover foot: the right slot's outer side opened to the cover (0.3 round it), same floor
+        translate([arm_x0 + arm_t - dv_d - 0.2, -dv_half(arm_t - dv_d) - 0.3, bh - tenon[2] - 0.2]) cube([dv_d + 0.2, 2 * dv_half(arm_t - dv_d) + 0.6, 10]);
         // pot: bushing hole + bottom notch + flush nut recess
         pot_notch(); nut_recess();
         // USB-C: opening + bottom notch + counterbore for the plug overmould
@@ -445,9 +482,9 @@ module b_pwm() { translate([pwm_x, -bd / 2 + wall + pot_boss + 16, lid_t + pwm_s
 module b_pwm_knob() translate([pot_x, -bd / 2 - 0.2, pot_z]) rotate([90, 0, 0]) cylinder(d = 20, h = 12);
 module b_wires() color("red") let($fn = 10) {
     // fan lead: down the right arm channel into the base, on to the PWM board
-    hull() { translate([arm_xc, -2, bh + axle_h - 8]) sphere(d = 2.5); translate([arm_xc, -2, bh + 4]) sphere(d = 2.5); }
-    hull() { translate([arm_xc, -2, bh + 4]) sphere(d = 2.5); translate([arm_xc - 6, -2, bh - 6]) sphere(d = 2.5); }
-    hull() { translate([arm_xc - 6, -2, bh - 6]) sphere(d = 2.5); translate([pwm_x, -bd / 2 + 30, lid_t + 9]) sphere(d = 2.5); }
+    hull() { translate([arm_x0 + slot_x0 + 1.3, 0, bh + axle_h - 8]) sphere(d = 2.5); translate([arm_x0 + slot_x0 + 1.3, 0, bh - 2]) sphere(d = 2.5); }
+    hull() { translate([arm_x0 + slot_x0 + 1.3, 0, bh - 2]) sphere(d = 2.5); translate([arm_xc - 6, 0, bh - 6]) sphere(d = 2.5); }
+    hull() { translate([arm_xc - 6, 0, bh - 6]) sphere(d = 2.5); translate([pwm_x, -bd / 2 + 30, lid_t + 9]) sphere(d = 2.5); }
     // pack to BMS, BMS to charger, charger to MT3608, MT3608 to PWM
     hull() { translate([cell_xs[1], cell_y - 34, cell_z]) sphere(d = 2); translate([bms_x, bms_y + 9, lid_t + 6]) sphere(d = 2); }
     hull() { translate([bms_x + 20, bms_y, lid_t + 6]) sphere(d = 2); translate([chg_x, chg_y1 - chg_l, lid_t + 6]) sphere(d = 2); }
@@ -459,6 +496,7 @@ module rrect3(w, d, h, r) translate([0, 0, -h / 2]) linear_extrude(h) rrect(w, d
 if (PART == "asm_base")   base();
 if (PART == "asm_lid")    lid();
 if (PART == "asm_arm_r")  translate([arm_x0, 0, bh]) arm(true);
+if (PART == "asm_wire_cover") translate([arm_x0, 0, bh]) wire_cover_asm();
 if (PART == "asm_arm_l")  mirror([1, 0, 0]) translate([arm_x0, 0, bh]) arm(false);
 if (PART == "asm_head")   head_to_world() head();
 if (PART == "asm_grill")  head_to_world() translate([0, 0, hdp]) mirror([0, 0, 1]) grill();
@@ -483,6 +521,7 @@ if (PART == "grill")    grill();
 if (PART == "axle")     axle();
 if (PART == "knob")     knob();
 if (PART == "arm_r")    translate([0, 0, arm_t]) rotate([0, 90, 0]) arm(true);
+if (PART == "wire_cover") wire_cover();
 if (PART == "arm_l")    translate([0, 0, arm_t]) rotate([0, -90, 0]) mirror([1, 0, 0]) arm(false);
 if (PART == "base")     translate([0, 0, bh]) rotate([180, 0, 0]) base();   // top on the bed
 if (PART == "lid")      lid();

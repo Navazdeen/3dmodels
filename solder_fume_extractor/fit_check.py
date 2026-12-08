@@ -10,7 +10,7 @@ import numpy as np
 import trimesh
 
 FIT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "stl", "fit")
-PRINTED = {"base": "asm_base", "lid": "asm_lid", "screws": "asm_screws", "arm r": "asm_arm_r", "arm l": "asm_arm_l",
+PRINTED = {"base": "asm_base", "lid": "asm_lid", "screws": "asm_screws", "arm r": "asm_arm_r", "wire cover": "asm_wire_cover", "arm l": "asm_arm_l",
            "head": "asm_head", "grill": "asm_grill", "axles": "asm_axles", "knobs": "asm_knobs"}
 BOUGHT = {"fan": "asm_b_fan", "pad": "asm_b_pad", "magnets": "asm_b_magnets", "cells": "asm_b_cells", "BMS": "asm_b_bms",
           "charger": "asm_b_charger", "MT3608": "asm_b_mt3608", "PWM board": "asm_b_pwm", "speed knob": "asm_b_pwm_knob"}

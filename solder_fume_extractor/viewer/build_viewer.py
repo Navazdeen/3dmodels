@@ -7,11 +7,12 @@ import trimesh
 HERE = os.path.dirname(os.path.abspath(__file__))
 TOP = os.path.join(HERE, "..")
 STL = os.path.join(TOP, "stl")
-PRINT = [("thread_test", "Thread test", "print first, ~34 min: 1/2/3 notches = 0.15/0.25/0.35 mm thread clearance"),
+PRINT = [("thread_test", "Thread test", "print first, ~31 min: 1/2/3 notches = tighter/middle/looser (v1.4 uses 3 on both)"),
          ("head", "Head", "back face down, as exported"), ("grill", "Magnetic grill", "grill face down"),
          ("axle", "Hinge axle, print 2", "flange down; hollow, carries the fan wire"),
          ("knob", "Hinge cap knob, print 2", "open end down"),
-         ("arm_r", "Right arm", "lying flat; has the fan-wire channel"), ("arm_l", "Left arm", "lying flat"),
+         ("arm_r", "Right arm", "lying flat; open fan-wire slot on the bed face"),
+         ("wire_cover", "Wire-slot cover", "wide face down; slides up into the right arm's slot"), ("arm_l", "Left arm", "lying flat"),
          ("base", "Base shell", "top face down, about 3 h"), ("lid", "Tray lid", "as exported; every board has its own pocket"),
          ("screw", "M6 lid screw, print 4", "head down")]
 # colour, roughness, explode vector per slider step, group
@@ -25,7 +26,7 @@ def head_plus(k): return [round(FN[0] * k, 3), round(FN[1] * k, 3), round(1.2 + 
 TRAYP = [0, 0, -1.0]
 ASM = {"asm_base": [SHELL, .65, [0, 0, 0], "shell"],
        "asm_lid": [TRAY, .6, [0, 0, -1.5], "tray"], "asm_screws": [0xc8ccd2, .5, [0, 0, -2.4], "screws"],
-       "asm_arm_r": [SHELL, .6, [1.0, 0, .6], "head"], "asm_arm_l": [SHELL, .6, [-1.0, 0, .6], "head"],
+       "asm_arm_r": [SHELL, .6, [1.0, 0, .6], "head"], "asm_wire_cover": [0x3a3f47, .6, [1.4, 0, .2], "head"], "asm_arm_l": [SHELL, .6, [-1.0, 0, .6], "head"],
        "asm_knobs": None, "asm_axles": None,
        "asm_head": [IVORY, .55, [0, 0, 1.2], "head"], "asm_grill": [ACC, .5, head_plus(1.6), "head"],
        "asm_b_fan": [0x1d1f22, .7, [0, 0, 1.2], "parts"], "asm_b_fan_hub": [0x33363b, .6, [0, 0, 1.2], "parts"],
@@ -37,7 +38,7 @@ ASM = {"asm_base": [SHELL, .65, [0, 0, 0], "shell"],
 # left and right halves of the knobs and axles explode in opposite directions: split them by side
 SPLIT = {"asm_knobs": [ACC, .5, 2.0, .6, "head"], "asm_axles": [0xbfbab0, .5, 0.5, 1.2, "head"]}
 
-KEY = [("asm_head", "Head (printed)"), ("asm_grill", "Grill and cap knobs (printed)"), ("asm_base", "Base shell and arms (printed)"),
+KEY = [("asm_head", "Head (printed)"), ("asm_grill", "Grill and cap knobs (printed)"), ("asm_base", "Base shell and arms (printed)"), ("asm_wire_cover", "Wire-slot cover (printed)"),
        ("asm_lid", "Tray lid (printed)"), ("asm_screws", "M6 lid screws (printed)"), ("asm_b_fan", "60 x 25 mm 12 V fan"), ("asm_b_pad", "10 mm carbon pad"),
        ("asm_b_magnets", "8 magnets 4 x 1.3 mm"), ("asm_b_cells", "2 x 18650 (2S)"), ("asm_b_bms", "HX-2S-JH10 BMS"),
        ("asm_b_charger", "Type-C 2S charger"), ("asm_b_mt3608", "MT3608 boost to 12 V"), ("asm_b_pwm", "HW-687 PWM board"),
