@@ -19,6 +19,9 @@ Optional: 2 pieces of 1.75 mm clear filament as charger LED light pipes.
 Board sizes come from seller listings (+-1 mm); every number is in fume_extractor.scad.
 Checked before release: fit_check.py (every part against every other, bought parts +0.5 mm, tray drops out,
 boards lift out, head swings -15..45 deg) and validate_stl.py (walls, bodies, overhangs) on every part.
+v1.7: wire cover only: 0.10 mm on the dovetail flanks instead of 0.20 (the 0.20 cover was loose).
+      wire_cover_test.stl = 3 covers, 1/2/3 dots by the foot = 0.05/0.10/0.15 mm: keep the one that slides
+      in firmly and stays put. Nothing else changed.
 v1.6: arms only, no supports needed: both arm tenons are bevelled 45° on the bed side (they started 0.3 mm up and
       floated); the right arm's slot has 45° shoulders instead of a flat ledge, clip ribs 45° both ways; the cover
       is 6.0 mm wide and its foot rests on the floor of the existing tenon slot. The base is the same as v1.4

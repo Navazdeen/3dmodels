@@ -14,10 +14,10 @@ PY="${PY:-$HOME/miniconda3/envs/walkie-case/bin/python}"
 "$PY" -W ignore "$HERE/fit_check.py" 0.5 || { echo "fit check failed: not publishing"; exit 1; }
 "$PY" -W ignore "$HERE/../tools/validate_stl.py" "$HERE"/stl/{head,grill,axle,knob,arm_r,wire_cover,arm_l,base,lid,screw}.stl | grep -q FAIL && { echo "validate_stl FAIL: not publishing"; exit 1; }
 # every print STL must print without supports: nothing floating, no flat ledge over 3 mm
-"$PY" -W ignore "$HERE/../tools/support_check.py" "$HERE"/stl/{thread_test,head,grill,axle,knob,arm_r,wire_cover,arm_l,base,lid,screw}.stl > /dev/null || { echo "support check FAIL: not publishing"; exit 1; }
+"$PY" -W ignore "$HERE/../tools/support_check.py" "$HERE"/stl/{thread_test,wire_cover_test,head,grill,axle,knob,arm_r,wire_cover,arm_l,base,lid,screw}.stl > /dev/null || { echo "support check FAIL: not publishing"; exit 1; }
 "$PY" "$HERE/viewer/build_viewer.py" "v$V"
 
-PARTS="thread_test head grill axle knob arm_r wire_cover arm_l base lid screw"
+PARTS="thread_test wire_cover_test head grill axle knob arm_r wire_cover arm_l base lid screw"
 for p in $PARTS; do cp "$HERE/stl/$p.stl" "$OUT/"; done
 sed "s/ v1\.0 / v$V /" "$HERE/PRINT.txt" > "$OUT/PRINT.txt"
 [ -f "$HERE/viewer.html" ] && cp "$HERE/viewer.html" "$OUT/"

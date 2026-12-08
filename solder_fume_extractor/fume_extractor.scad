@@ -285,7 +285,7 @@ dv_d     = 1.6;                    // rebate depth
 dv_w     = 5.4;                    // rebate width at the arm face
 dv_ang   = 60;                     // flank angle to the face
 dv_top   = axle_h - 10.5;          // closed top end, hidden under the knob (r 12)
-cov_clr  = 0.20;                   // sliding fit
+cov_clr  = 0.10;                   // snug: 0.20 (sliding) printed too loose (2026-12-08); wire_cover_test brackets it
 cov_t    = dv_d - 0.1 - 0.2;       // 0.1 behind, 0.2 below the face: never proud under the knob
 cov_bot  = -tenon[2];              // foot in the base's tenon slot, 0.2 above its floor
 clip_zs  = [8, 20, 30];
@@ -303,7 +303,7 @@ module wire_slot() {
     // the tenon is cut back under the rebate so the cover can slide in from below
     translate([dv_floor - 0.2, -dv_half(dv_floor) - 0.4, -tenon[2] - 1]) cube([dv_d + 1.2, 2 * dv_half(dv_floor) + 0.8, tenon[2] + 1 + eps]);
 }
-module wire_cover_asm() difference() {            // in place, arm frame
+module wire_cover_asm(cov_clr = cov_clr) difference() {            // in place, arm frame
     intersection() {
         translate([0, 0, cov_bot]) linear_extrude(dv_top - cov_clr - cov_bot) dv_section(cov_clr);
         translate([arm_t - dv_d + 0.1, -10, cov_bot - 1]) cube([cov_t, 20, dv_top + 10]);
@@ -313,7 +313,13 @@ module wire_cover_asm() difference() {            // in place, arm frame
     // the foot drops into the base's tenon slot (outer wall at x 7.85): 0.2 thinner there, 0.25 clear of the wall
     translate([7.6, -10, cov_bot - 1]) cube([5, 20, -cov_bot + 1]);
 }
-module wire_cover() translate([0, 0, -(arm_t - dv_d + 0.1)]) rotate([0, -90, 0]) wire_cover_asm();   // wide (inner) face on the bed
+module wire_cover(c = cov_clr) translate([0, 0, -(arm_t - dv_d + 0.1)]) rotate([0, -90, 0]) wire_cover_asm(c);   // wide (inner) face on the bed
+// fit test: 1/2/3 dots by the foot = 0.05/0.10/0.15 mm on the flanks; keep the one that slides in firmly and stays
+cov_test = [0.05, 0.10, 0.15];
+module wire_cover_test() for (k = [0:2]) translate([0, k * 9, 0]) difference() {
+    wire_cover(cov_test[k]);
+    for (d = [0:k]) translate([-2 - d * 2, 0, 0.9]) cylinder(d = 1.2, h = 1, $fn = 16);
+}
 
 /* =================== BASE SHELL (assembled orientation) =================== */
 module pot_notch()  { translate([pot_x, -bd / 2 - 1, 0]) { rotate([-90, 0, 0]) translate([0, -pot_z, 0]) cylinder(d = bush_d, h = wall + pot_boss + 2); translate([-bush_d / 2, 0, -1]) cube([bush_d, wall + pot_boss + 2, pot_z + 1]); } }
@@ -535,6 +541,7 @@ if (PART == "axle")     axle();
 if (PART == "knob")     knob();
 if (PART == "arm_r")    translate([0, 0, arm_t]) rotate([0, 90, 0]) arm(true);
 if (PART == "wire_cover") wire_cover();
+if (PART == "wire_cover_test") wire_cover_test();
 if (PART == "arm_l")    translate([0, 0, arm_t]) rotate([0, -90, 0]) mirror([1, 0, 0]) arm(false);
 if (PART == "base")     translate([0, 0, bh]) rotate([180, 0, 0]) base();   // top on the bed
 if (PART == "lid")      lid();

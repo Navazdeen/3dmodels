@@ -12,6 +12,7 @@ PRINT = [("thread_test", "Thread test", "print first, ~31 min: 1/2/3 notches = t
          ("axle", "Hinge axle, print 2", "flange down; hollow, carries the fan wire"),
          ("knob", "Hinge cap knob, print 2", "open end down"),
          ("arm_r", "Right arm", "lying flat; open fan-wire slot on the bed face"),
+         ("wire_cover_test", "Wire-cover fit test", "3 covers, 1/2/3 dots = 0.05/0.10/0.15 mm; keep the firm one"),
          ("wire_cover", "Wire-slot cover", "wide face down; slides up into the right arm's slot"), ("arm_l", "Left arm", "lying flat"),
          ("base", "Base shell", "top face down, about 3 h"), ("lid", "Tray lid", "as exported; every board has its own pocket"),
          ("screw", "M6 lid screw, print 4", "head down")]
