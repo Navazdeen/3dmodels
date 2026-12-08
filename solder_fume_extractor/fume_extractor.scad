@@ -246,7 +246,7 @@ module knob() {
 
 /* =================== ARMS (arm frame: x = 0 inner valley face .. arm_t outer, z = 0 at base top) =================== */
 arm_foot = 32; arm_foot_h = 8; arm_boss_r = 12;
-tenon = [arm_t - 0.6, 16, 4];
+tenon = [arm_t - 0.6, 16, 4];   // fits the base slot as before (x 0.3 .. 7.7)
 module arm_profile() { hull() { translate([-arm_foot / 2, 0]) square([arm_foot, arm_foot_h]); translate([0, axle_h]) circle(arm_boss_r); } }
 module yz_extrude(x0, x1) { multmatrix([[0, 0, 1, 0], [1, 0, 0, 0], [0, 1, 0, 0]]) translate([0, 0, x0]) linear_extrude(x1 - x0) children(); }
 module arm(channel = true) {
@@ -256,7 +256,10 @@ module arm(channel = true) {
                 yz_extrude(0, arm_t) offset(-0.6) arm_profile();
                 yz_extrude(0.6, arm_t - 0.6) arm_profile();
             }
-            translate([(arm_t - tenon[0]) / 2, -tenon[1] / 2, -tenon[2]]) cube([tenon[0], tenon[1], tenon[2] + eps]);
+            // tenon: the bed-side (outer) face is bevelled at 45° from the arm foot's chamfer line, so in print it grows out
+            // of the bed instead of starting 0.3 mm up in the air; the inner face still locates it in the base slot
+            translate([0, tenon[1] / 2, 0]) rotate([90, 0, 0]) linear_extrude(tenon[1])
+                polygon([[(arm_t - tenon[0]) / 2, eps], [arm_t - 0.6, eps], [arm_t - 0.6 - tenon[2], -tenon[2]], [(arm_t - tenon[0]) / 2, -tenon[2]]]);
             translate([eps, 0, axle_h]) rotate([0, -90, 0]) rosette(phase = 180 / rose_n);   // teeth toward the head (-X)
         }
         translate([-5, 0, axle_h]) rotate([0, 90, 0]) cylinder(d = axle_d + 2 * bore_clr, h = arm_t + 10);
@@ -264,9 +267,10 @@ module arm(channel = true) {
         if (channel) wire_slot();
     }
     // clip ribs: the slot narrows to wire_clip just under the cover, so the lead stays in while the cover goes on
-    // pointed ribs, 4 mm long, from the rebate floor 1.6 mm down the slot walls
-    if (channel) for (z = clip_zs, sy = [-1, 1]) yz_extrude(arm_t - dv_d - 1.6, arm_t - dv_d)
-        polygon([[sy * (wire_w / 2 + 0.3), z - 2], [sy * wire_w / 2, z - 2], [sy * wire_clip / 2, z], [sy * wire_w / 2, z + 2], [sy * (wire_w / 2 + 0.3), z + 2]]);
+    // ribs at the top of the narrow slot, 45 deg both ways in print (x is print height), 4 mm long
+    if (channel) for (z = clip_zs, sy = [-1, 1]) translate([0, 0, z - 2]) linear_extrude(4)
+        polygon([[slope_x, sy * (wire_w / 2 + 0.3)], [slope_x, sy * wire_w / 2], [slope_x - 0.5, sy * wire_clip / 2],
+                 [slope_x - 1.0, sy * wire_w / 2], [slope_x - 1.0, sy * (wire_w / 2 + 0.3)]]);
 }
 
 /* =================== FAN-WIRE SLOT + SLIDING COVER (right arm, arm frame) ===================
@@ -274,29 +278,40 @@ module arm(channel = true) {
    60° dovetail rebate over it from the bottom before the arm goes into the base. The rebate's closed top end (under
    the knob) and the floor of the base's tenon slot trap it; the 0.2 mm clearance follows the sliding-fit rule. */
 wire_w   = 3.4;                    // slot width (fan lead 2 x 26 AWG, ~1.3 x 2.6 flat)
-wire_clip = 2.0;                   // gap between the clip ribs
-slot_x0  = 2.5;                    // slot floor (inner side), open to arm_t
+wire_clip = 2.4;                   // gap between the clip ribs (0.5 each)
+slot_x0  = 2.0;                    // slot floor (inner side), open to arm_t
 slot_dp  = arm_t - slot_x0 - 1.6;  // slot depth below the rebate
 dv_d     = 1.6;                    // rebate depth
-dv_w     = 7.0;                    // rebate width at the arm face
+dv_w     = 5.4;                    // rebate width at the arm face
 dv_ang   = 60;                     // flank angle to the face
 dv_top   = axle_h - 10.5;          // closed top end, hidden under the knob (r 12)
 cov_clr  = 0.20;                   // sliding fit
 cov_t    = dv_d - 0.1 - 0.2;       // 0.1 behind, 0.2 below the face: never proud under the knob
-cov_bot  = -tenon[2];              // foot in the base slot pocket, 0.2 above its floor
+cov_bot  = -tenon[2];              // foot in the base's tenon slot, 0.2 above its floor
 clip_zs  = [8, 20, 30];
 function dv_half(x) = dv_w / 2 + (arm_t - x) / tan(dv_ang);      // rebate half width at depth x (arm frame)
 module dv_section(c = 0) offset(delta = -c) polygon([[arm_t + 1, -dv_half(arm_t + 1)], [arm_t - dv_d, -dv_half(arm_t - dv_d)],
                                                    [arm_t - dv_d, dv_half(arm_t - dv_d)], [arm_t + 1, dv_half(arm_t + 1)]]);
+dv_floor = arm_t - dv_d;            // 6.4
+slope_x  = dv_floor - (dv_half(dv_floor) - wire_w / 2);   // 45 deg from the rebate corners down to the slot walls
 module wire_slot() {
-    translate([slot_x0, -wire_w / 2, -tenon[2] - 1]) cube([arm_t - slot_x0 + 1, wire_w, axle_h + tenon[2] + 1]);
-    translate([0, 0, -tenon[2] - 1]) linear_extrude(dv_top + tenon[2] + 1) dv_section();        // rebate, open at the bottom
+    // slot + 45 deg shoulders + dovetail as one section: every ceiling in print is 45 deg or a 3.4 mm bridge
+    translate([0, 0, -tenon[2] - 1]) linear_extrude(dv_top + tenon[2] + 1)
+        polygon([[slot_x0, -wire_w / 2], [slope_x, -wire_w / 2], [dv_floor, -dv_half(dv_floor)], [arm_t + 1, -dv_half(arm_t + 1)],
+                 [arm_t + 1, dv_half(arm_t + 1)], [dv_floor, dv_half(dv_floor)], [slope_x, wire_w / 2], [slot_x0, wire_w / 2]]);
+    translate([slot_x0, -wire_w / 2, -tenon[2] - 1]) cube([arm_t - slot_x0 + 1, wire_w, axle_h + tenon[2] + 1]);   // on up to the bore
     // the tenon is cut back under the rebate so the cover can slide in from below
-    translate([arm_t - dv_d - 0.2, -dv_half(arm_t - dv_d) - 0.4, -tenon[2] - 1]) cube([dv_d + 1.2, 2 * dv_half(arm_t - dv_d) + 0.8, tenon[2] + 1 + eps]);
+    translate([dv_floor - 0.2, -dv_half(dv_floor) - 0.4, -tenon[2] - 1]) cube([dv_d + 1.2, 2 * dv_half(dv_floor) + 0.8, tenon[2] + 1 + eps]);
 }
-module wire_cover_asm() intersection() {           // in place, arm frame
-    translate([0, 0, cov_bot]) linear_extrude(dv_top - cov_clr - cov_bot) dv_section(cov_clr);
-    translate([arm_t - dv_d + 0.1, -10, cov_bot - 1]) cube([cov_t, 20, dv_top + 10]);
+module wire_cover_asm() difference() {            // in place, arm frame
+    intersection() {
+        translate([0, 0, cov_bot]) linear_extrude(dv_top - cov_clr - cov_bot) dv_section(cov_clr);
+        translate([arm_t - dv_d + 0.1, -10, cov_bot - 1]) cube([cov_t, 20, dv_top + 10]);
+        // square 0.45 mm land on the long edges instead of a knife edge (still 0.3 under each dovetail lip)
+        let(yl = dv_half(arm_t - dv_d + 0.65) - cov_clr / sin(dv_ang)) translate([0, -yl, cov_bot - 1]) cube([arm_t + 1, 2 * yl, dv_top + 10]);
+    }
+    // the foot drops into the base's tenon slot (outer wall at x 7.85): 0.2 thinner there, 0.25 clear of the wall
+    translate([7.6, -10, cov_bot - 1]) cube([5, 20, -cov_bot + 1]);
 }
 module wire_cover() translate([0, 0, -(arm_t - dv_d + 0.1)]) rotate([0, -90, 0]) wire_cover_asm();   // wide (inner) face on the bed
 
@@ -342,8 +357,6 @@ module base() {
             for (y = [-12, 12]) translate([s * arm_xc, y, ceil_z - 5]) cylinder(d = 3.4, h = 10, $fn = 20);
         }
         translate([arm_xc, 0, ceil_z - 5]) cylinder(d = 5, h = 10, $fn = 24);
-        // wire-cover foot: the right slot's outer side opened to the cover (0.3 round it), same floor
-        translate([arm_x0 + arm_t - dv_d - 0.2, -dv_half(arm_t - dv_d) - 0.3, bh - tenon[2] - 0.2]) cube([dv_d + 0.2, 2 * dv_half(arm_t - dv_d) + 0.6, 10]);
         // pot: bushing hole + bottom notch + flush nut recess
         pot_notch(); nut_recess();
         // USB-C: opening + bottom notch + counterbore for the plug overmould
