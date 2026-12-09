@@ -9,6 +9,7 @@ chalk_d  = 2.0;   // chalk point width
 pin_d    = 0.6;   // sewing pin shank
 clr      = 0.3;   // tip clearance: coupon v0.1 result (owner, 2026-12-09)
 pin_clr  = 0.2;   // pin hole clearance: not reported from the coupon, default kept
+edge_clr = clr + 0.5;  // pencil/chalk on edges and windows: 0.5 mm more than the pen (owner, 2026-12-09)
 
 // --- derived ---
 tip_d  = pen_d;                  // holes and slots are sized for the fine pen (owner decision)

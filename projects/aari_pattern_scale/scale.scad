@@ -14,7 +14,7 @@ fn = 24;
 font = "DejaVu Sans:style=Bold";
 groove_w = 0.8;              // >= 0.8 so bed-face grooves survive first-layer squish
 label_size = 3;
-win_r = (edge_d + clr) / 2;  // windows are cut as a pencil/chalk tip of this radius can trace them
+win_r = (edge_d + edge_clr) / 2;  // windows are cut as a pencil/chalk tip of this radius can trace them
 
 module pen_circle(d) { rotate(180 / fn) circle(r = circ_r(d / 2, fn), $fn = fn); }
 module slot(a, b, d) { hull() { translate(a) pen_circle(d); translate(b) pen_circle(d); } }
