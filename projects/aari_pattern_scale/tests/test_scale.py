@@ -5,9 +5,9 @@ from shapely.geometry import LineString, Point, Polygon
 from conftest import scad_echo, export_stl, mid_section
 
 INC = ["params.scad", "curves.scad", "layout.scad"]
-(T, W, PIN_D, PIN_CLR, EDGE_D, CLR, MIN_WEB, H, CO, GSQ, GTRI, ARCS, MANGO, LEAF, DIV,
+(T, W, PIN_D, PIN_CLR, EDGE_D, EDGE_CLR, MIN_WEB, H, CO, GSQ, GTRI, ARCS, MANGO, LEAF, DIV,
  BORDER_Y, MARK_R, GRAD) = scad_echo(
-    ["t", "w", "pin_d", "pin_clr", "edge_d", "clr", "min_web", "top_y", "compass_o", "grid_sq_o", "grid_tri_o",
+    ["t", "w", "pin_d", "pin_clr", "edge_d", "edge_clr", "min_web", "top_y", "compass_o", "grid_sq_o", "grid_tri_o",
      "arcs_o", "mango_o", "leaf_o", "divider_o", "border_y", "mark_r", "grad_marks_placed"], include=INC)
 
 
@@ -111,7 +111,7 @@ def test_chalk_edges(mid):
     for o in (MANGO, LEAF):
         win = [h for h in holes(mid) if h.contains(Point(o))]
         assert len(win) == 1, o
-        assert not win[0].buffer(-(EDGE_D + CLR) / 2).is_empty
+        assert not win[0].buffer(-(EDGE_D + EDGE_CLR) / 2).is_empty
 
 
 def test_border_slots(mid):
@@ -217,8 +217,9 @@ def test_windows_reachable(mid, o):
     # I4: every part of each window can be reached by a pencil/chalk tip
     pt = {"mango": MANGO, "leaf": LEAF, "petal": (DIV[0], DIV[1] + 10)}[o]
     win = [h for h in holes(mid) if h.contains(Point(pt))][0]
-    r = (EDGE_D + CLR) / 2
-    assert win.hausdorff_distance(win.buffer(-r).buffer(r)) <= 0.5
+    r = (EDGE_D + EDGE_CLR) / 2
+    # the window is exactly what a tip of radius r traces: nothing it can't reach
+    assert win.hausdorff_distance(win.buffer(-r, 64).buffer(r, 64)) <= 0.05
 
 
 def test_bed_face_grooves_wide(mesh):

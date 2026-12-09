@@ -25,4 +25,5 @@ leaf_o     = [85, 30];         // centre of the leaf window
 divider_o  = [152, 47];        // rosette centre hole (top mark ends below the ruler numbers)
 mark_r     = [26, 23.8];       // see-through index holes: 16 divisions at r0, the 8 twelve-only at r1
 petal_r0   = 3;                // petal window starts 3 mm out from the centre
-petal_len  = 21.4;             // raw length; tip rounding for the tool radius trims it to ~20
+petal_len  = 20 + (edge_d + edge_clr) * (1 / sin(atan(0.8)) - 1);   // raw length; rounding each tip for the
+                               // pencil/chalk radius trims r(1/sin(half-angle) - 1), leaving a 20 mm window
