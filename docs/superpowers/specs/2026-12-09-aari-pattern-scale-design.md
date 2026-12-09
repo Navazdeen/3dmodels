@@ -96,8 +96,10 @@ and ruler ticks are cut through or engraved on both faces so they're usable
 either way up. Print face A down on the bed.
 
 Parameters from measurement:
-- `tip_d`: the larger of the owner's fine pen and pencil tip diameters.
-  **Holes and slots are sized for pen/pencil only** (owner decision).
+- `tip_d`: the owner's **fine pen** tip (measured 1.0 mm, so w = 1.3 mm).
+  **Holes and slots are sized for the fine pen** (owner decision 2026-12-09,
+  after measuring pencil 2.0 mm: pencil-sized holes would let the pen wobble).
+  The pencil (2.0 mm) joins the chalk (2.0 mm) on edges: `edge_d = max(pencil_d, chalk_d)`.
   Chalk is used along the outer edges, the mango and leaf windows, the
   graduated curve and the wave edge, so those must stay at least as wide
   as the chalk point (the builder checks this against the measured chalk

@@ -1,18 +1,19 @@
 // Aari pattern scale + gear set: every size lives here.
 // Spec: docs/superpowers/specs/2026-12-09-aari-pattern-scale-design.md
 
-// --- owner's caliper measurements (placeholders until MEASURED) ---
-MEASURED = false;
-pen_d    = 0.7;   // fine pen tip diameter      (unmeasured)
-pencil_d = 0.7;   // pencil tip diameter         (unmeasured)
-chalk_d  = 2.0;   // chalk point diameter        (unmeasured)
-pin_d    = 0.6;   // sewing pin shank diameter   (unmeasured)
+// --- owner's caliper measurements (measured/measurements.json, 2026-12-09) ---
+MEASURED = true;
+pen_d    = 1.0;   // fine pen tip cone, 2.5 mm up from the point
+pencil_d = 2.0;   // pencil tip cone, 2.5 mm up from the point
+chalk_d  = 2.0;   // chalk point width
+pin_d    = 0.6;   // sewing pin shank
 clr      = 0.3;   // tip clearance, set by the coupon
 pin_clr  = 0.2;   // pin hole clearance, set by the coupon
 
 // --- derived ---
-tip_d = max(pen_d, pencil_d);   // holes and slots are for pen/pencil only
-w     = tip_d + clr;            // pen hole diameter and slot width
+tip_d  = pen_d;                  // holes and slots are sized for the fine pen (owner decision)
+w      = tip_d + clr;            // pen hole diameter and slot width
+edge_d = max(pencil_d, chalk_d); // pencil and chalk use edges, windows and curves only
 
 // --- scale ---
 scale_size = [200, 80];

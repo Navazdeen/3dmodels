@@ -3,7 +3,15 @@ from conftest import scad_echo
 
 
 def test_derived_width():
-    assert scad_echo(["w", "tip_d"]) == pytest.approx([1.0, 0.7])
+    # owner decision 2026-12-09: holes and slots are sized for the fine pen
+    w, tip, pen, clr = scad_echo(["w", "tip_d", "pen_d", "clr"])
+    assert tip == pytest.approx(pen) and w == pytest.approx(pen + clr)
+
+
+def test_edge_tool():
+    # pencil and chalk run along edges and windows: those must fit the wider of the two
+    edge, pencil, chalk = scad_echo(["edge_d", "pencil_d", "chalk_d"])
+    assert edge == pytest.approx(max(pencil, chalk))
 
 
 def test_lobes():
@@ -12,4 +20,4 @@ def test_lobes():
 
 def test_web_assert_fires():
     with pytest.raises(RuntimeError):
-        scad_echo(["w"], defs={"pen_d": 4.0})
+        scad_echo(["w"], defs={"pen_d": 4.0, "pencil_d": 4.0})

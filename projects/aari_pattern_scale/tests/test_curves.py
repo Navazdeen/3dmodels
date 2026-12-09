@@ -4,7 +4,7 @@ from shapely.geometry import Polygon
 from conftest import scad_echo
 
 INC = ["params.scad", "curves.scad"]
-CHALK_D, CLR = scad_echo(["chalk_d", "clr"])
+CHALK_D, CLR = scad_echo(["edge_d", "clr"])   # widest edge tool (pencil or chalk)
 
 
 def pts(expr):

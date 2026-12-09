@@ -147,7 +147,8 @@ function edit(el) {
     if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); finish(true); }
     if (e.key === "Escape") finish(false);
   });
-  inp.addEventListener("blur", () => finish(true));
+  // clicking away keeps a typed change, but never marks an untouched value as measured
+  inp.addEventListener("blur", () => finish(parseFloat(inp.value) !== vals[key]));
 }
 
 let db = null;
