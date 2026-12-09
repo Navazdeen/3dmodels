@@ -3,3 +3,6 @@ solder_fume_extractor/stl/fit/
 solder_fume_extractor/stl/asm/
 __pycache__/
 solder_fume_extractor/logs/
+
+.superpowers/
+.playwright-mcp/
