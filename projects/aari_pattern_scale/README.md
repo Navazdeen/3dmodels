@@ -11,4 +11,7 @@ plus a separate 96-tooth ring and 5 wheels for looping mandala patterns.
 - Tests: `~/.venvs/3dmodels/bin/pytest projects/aari_pattern_scale/tests -v`
   (venv: numpy trimesh shapely networkx scipy rtree pillow pytest).
 
+Measurement page: https://claude.ai/artifact/HF5cN4gy5Qz4jwfsd36Z3g (saves to db doc measurements/tools;
+Claude copies it to measured/measurements.json).
+
 Status: waiting for measurements.

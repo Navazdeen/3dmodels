@@ -1,0 +1,187 @@
+<title>Aari Scale Tool Sizes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: four magnified tool tips, CAD style, each with one clickable diameter; save bar at the end */
+:root {
+  --bg: #f2f4f6; --panel: #ffffff; --fg: #172029; --muted: #5a6875; --line: #d3dbe2;
+  --ink: #2a3a48; --metal: #9aa7b3; --chalk: #e9e2cf; --accent: #b4561c; --accent-ink: #ffffff; --ok: #2f7d4f; --warn: #b3361f;
+  --f-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #11161b; --panel: #192129; --fg: #e2e9ef; --muted: #93a2af; --line: #2c3742;
+  --ink: #c7d3dd; --metal: #6c7a87; --chalk: #8f8873; --accent: #f08a4b; --accent-ink: #1a0e06; --ok: #5fc48a; --warn: #ff7a5c; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #11161b; --panel: #192129; --fg: #e2e9ef; --muted: #93a2af; --line: #2c3742;
+  --ink: #c7d3dd; --metal: #6c7a87; --chalk: #8f8873; --accent: #f08a4b; --accent-ink: #1a0e06; --ok: #5fc48a; --warn: #ff7a5c; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); line-height: 1.5; }
+.wrap { max-width: 1100px; margin: 0 auto; padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 20px; }
+h1 { font-family: var(--f-display); font-size: 1.7rem; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--f-display); font-size: 1.05rem; margin: 0; }
+p { margin: 0; max-width: 70ch; }
+.lead { color: var(--muted); }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; display: grid; gap: 8px; min-width: 0; position: relative; }
+.card.done { border-color: var(--ok); }
+.card svg { width: 100%; height: auto; display: block; }
+.how { font-size: 0.85rem; color: var(--muted); }
+.dimt { font-family: var(--f-mono); font-weight: 600; font-size: 15px; fill: var(--accent); cursor: text; text-decoration: underline; }
+.dimt:focus-visible { outline: 2px solid var(--accent); }
+.state { font-family: var(--f-mono); font-size: 0.78rem; color: var(--muted); }
+.card.done .state { color: var(--ok); }
+.editor { position: absolute; width: 88px; font-family: var(--f-mono); font-size: 1rem; padding: 4px 6px; text-align: center;
+  border: 2px solid var(--accent); border-radius: 5px; background: var(--panel); color: var(--fg); }
+.bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+button { font: 600 0.95rem var(--f-body); padding: 8px 16px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); cursor: pointer; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#msg { font-size: 0.9rem; color: var(--muted); }
+pre { font-family: var(--f-mono); font-size: 0.85rem; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px; overflow-x: auto; margin: 0; }
+.sv { stroke: var(--ink); fill: none; stroke-width: 1.2; }
+.dl { stroke: var(--accent); stroke-width: 1; fill: none; }
+.ah { fill: var(--accent); }
+.lbl { font: 11px var(--f-mono); fill: var(--muted); }
+</style>
+
+<div class="wrap">
+  <header style="display:grid;gap:6px">
+    <h1>Aari scale tool sizes</h1>
+    <p class="lead">Measure the four things the scale has to fit. Click the orange number on each drawing, type your caliper reading in mm, then press Enter. Drawings are magnified about 20x.</p>
+  </header>
+
+  <div class="grid" id="cards"></div>
+
+  <div class="bar">
+    <button type="button" class="primary" id="save" disabled>Save for Claude</button>
+    <button type="button" id="copy">Copy as text</button>
+    <span id="msg">Fill in all four, then save.</span>
+  </div>
+  <pre id="text" aria-label="Text version"></pre>
+</div>
+
+<script>
+const TOOLS = [
+  { key: "pen_d", name: "Fine pen", def: 0.7, kind: "pen",
+    how: "Measure across the tip cone 2.5 mm up from the point (the scale's thickness), since that's the part that sits inside a hole." },
+  { key: "pencil_d", name: "Pencil", def: 0.7, kind: "pencil",
+    how: "Sharpen it the way you normally draw on cloth, then measure across the cone 2.5 mm up from the point." },
+  { key: "chalk_d", name: "Chalk point", def: 2.0, kind: "chalk",
+    how: "Chalk only runs along edges and windows. Measure the width of the point where it touches the cloth." },
+  { key: "pin_d", name: "Sewing pin", def: 0.6, kind: "pin",
+    how: "The compass pivots on this pin. Measure the shank (the straight part), not the head." }
+];
+const vals = {}, measured = new Set();
+TOOLS.forEach(t => vals[t.key] = t.def);
+
+function drawing(t) {
+  // 220 x 170 viewBox; tip drawn ~20x
+  const v = vals[t.key], half = Math.min(60, v * 20 / 2 + 6);
+  const fills = { pen: "var(--ink)", pencil: "var(--ink)", chalk: "var(--chalk)", pin: "var(--metal)" };
+  let body;
+  if (t.kind === "pin") {
+    body = `<rect x="${110 - half}" y="20" width="${2 * half}" height="110" class="sv" style="fill:${fills.pin}"/>
+            <path d="M${110 - half} 130 L110 155 L${110 + half} 130" class="sv" style="fill:${fills.pin}"/>`;
+  } else {
+    body = `<path d="M60 20 L160 20 L${110 + half} 110 L110 155 L${110 - half} 110 Z" class="sv" style="fill:${fills[t.kind]};fill-opacity:0.35"/>
+            <line x1="40" y1="110" x2="180" y2="110" class="sv" stroke-dasharray="3 3"/>
+            <text x="184" y="114" class="lbl">2.5</text>`;
+  }
+  const y = t.kind === "pin" ? 75 : 110;
+  return `<svg viewBox="0 0 220 175" role="img" aria-label="${t.name} diameter">
+    ${body}
+    <line x1="${110 - half}" y1="${y}" x2="${110 - half}" y2="${y - 40}" class="dl"/>
+    <line x1="${110 + half}" y1="${y}" x2="${110 + half}" y2="${y - 40}" class="dl"/>
+    <line x1="${110 - half}" y1="${y - 34}" x2="${110 + half}" y2="${y - 34}" class="dl"/>
+    <path d="M${110 - half} ${y - 34} l6 -3 v6 z M${110 + half} ${y - 34} l-6 -3 v6 z" class="ah"/>
+    <text x="110" y="${y - 40}" text-anchor="middle" class="dimt" tabindex="0" data-key="${t.key}">Ø ${vals[t.key].toFixed(2)}</text>
+  </svg>`;
+}
+
+function render() {
+  const box = document.getElementById("cards");
+  box.replaceChildren();
+  TOOLS.forEach(t => {
+    const c = document.createElement("div");
+    c.className = "card" + (measured.has(t.key) ? " done" : "");
+    c.innerHTML = `<h2></h2>${drawing(t)}<p class="how"></p><span class="state"></span>`;
+    c.querySelector("h2").textContent = t.name;
+    c.querySelector(".how").textContent = t.how;
+    c.querySelector(".state").textContent = measured.has(t.key) ? "measured" : "not measured yet (placeholder shown)";
+    box.appendChild(c);
+  });
+  box.querySelectorAll(".dimt").forEach(el => {
+    el.addEventListener("click", () => edit(el));
+    el.addEventListener("keydown", e => { if (e.key === "Enter") edit(el); });
+  });
+  document.getElementById("save").disabled = measured.size !== TOOLS.length;
+  document.getElementById("text").textContent = TOOLS.map(t =>
+    `${t.key.padEnd(9)} ${vals[t.key].toFixed(2)} mm  ${measured.has(t.key) ? "measured" : "placeholder"}`).join("\n");
+}
+
+function edit(el) {
+  const key = el.dataset.key, card = el.closest(".card");
+  const r = el.getBoundingClientRect(), cr = card.getBoundingClientRect();
+  const inp = document.createElement("input");
+  inp.className = "editor"; inp.type = "number"; inp.step = "0.01"; inp.min = "0.1"; inp.max = "6";
+  inp.id = "edit-" + key; inp.value = vals[key];
+  inp.style.left = (r.left - cr.left + r.width / 2 - 44) + "px"; inp.style.top = (r.top - cr.top - 6) + "px";
+  card.appendChild(inp); inp.focus(); inp.select();
+  let done = false;
+  const finish = ok => {
+    if (done) return; done = true;
+    const n = parseFloat(inp.value);
+    if (ok && n > 0.1 && n < 6) { vals[key] = n; measured.add(key); }
+    else if (ok) { document.getElementById("msg").textContent = "Enter a size between 0.1 and 6 mm."; }
+    inp.remove(); render();
+    if (ok) {
+      const i = TOOLS.findIndex(t => t.key === key), next = document.querySelector(`.dimt[data-key="${TOOLS[(i + 1) % TOOLS.length].key}"]`);
+      next && next.focus();
+    }
+  };
+  inp.addEventListener("keydown", e => {
+    if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); finish(true); }
+    if (e.key === "Escape") finish(false);
+  });
+  inp.addEventListener("blur", () => finish(true));
+}
+
+let db = null;
+document.getElementById("save").addEventListener("click", async () => {
+  const msg = document.getElementById("msg");
+  if (!db) { msg.textContent = "Saving isn't available here. Use Copy as text and paste it to Claude."; return; }
+  try {
+    await db.doc("measurements/tools").set({ values: { ...vals }, measured: [...measured], savedAt: new Date().toISOString() });
+    msg.textContent = "Saved. Tell Claude the sizes are in.";
+  } catch (e) { msg.textContent = "Couldn't save (" + (e && e.code || "error") + "). Use Copy as text instead."; }
+});
+document.getElementById("copy").addEventListener("click", () => {
+  const txt = document.getElementById("text").textContent, msg = document.getElementById("msg");
+  try {
+    navigator.clipboard.writeText(txt).then(() => msg.textContent = "Copied.", () => { selectText(); msg.textContent = "Select the text below and copy it."; });
+  } catch (e) { selectText(); msg.textContent = "Select the text below and copy it."; }
+});
+function selectText() { const r = document.createRange(); r.selectNodeContents(document.getElementById("text")); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+
+render();
+(async () => {
+  try { db = window.claude && window.claude.use ? await window.claude.use("db") : null; } catch (e) { db = null; }
+  if (!db) return;
+  const timer = setTimeout(() => {}, 10000);
+  try {
+    const snap = await db.doc("measurements/tools").get();
+    clearTimeout(timer);
+    if (snap.exists) {
+      const d = snap.data();
+      TOOLS.forEach(t => { if (d.values && typeof d.values[t.key] === "number") vals[t.key] = d.values[t.key]; });
+      (d.measured || []).forEach(k => measured.add(k));
+      render();
+      document.getElementById("msg").textContent = "Loaded your saved sizes.";
+    }
+  } catch (e) { clearTimeout(timer); }
+})();
+</script>
