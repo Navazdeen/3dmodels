@@ -1,0 +1,484 @@
+<title>UPS Board Measurements</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700&family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: CAD-style front view with editable dimensions on top, part picker above it, form fallback below, sticky save bar */
+:root {
+  --bg: #f3f5f2; --panel: #ffffff; --fg: #18201b; --muted: #5d6a61; --line: #d5ddd6;
+  --pcb: #1f6b45; --pcb-ink: #e8f3ec; --part: #c9d2cc; --glass: #3b6fe0;
+  --accent: #c07a12; --accent-ink: #ffffff; --warn: #b3361f; --ok: #2f7d4f; --model: #8a958d; --dim: #3d4a42;
+  --f-display: "Archivo", "Segoe UI", system-ui, sans-serif;
+  --f-body: "Inter", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121714; --panel: #1a211d; --fg: #e3ebe5; --muted: #93a198; --line: #2d3832;
+  --pcb: #2a8a5a; --pcb-ink: #0f1a14; --part: #4a564f; --glass: #5b8cff;
+  --accent: #e9a23b; --accent-ink: #1a1206; --warn: #ff7a5c; --ok: #5fc48a; --model: #6f7c74; --dim: #b9c6bd; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121714; --panel: #1a211d; --fg: #e3ebe5; --muted: #93a198; --line: #2d3832;
+  --pcb: #2a8a5a; --pcb-ink: #0f1a14; --part: #4a564f; --glass: #5b8cff;
+  --accent: #e9a23b; --accent-ink: #1a1206; --warn: #ff7a5c; --ok: #5fc48a; --model: #6f7c74; --dim: #b9c6bd; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font-family: var(--f-body); line-height: 1.5; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 28px 96px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 20px; }
+h1 { font-family: var(--f-display); font-size: 1.75rem; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+h2 { font-family: var(--f-display); font-size: 1rem; margin: 0; }
+p { margin: 0; max-width: 72ch; }
+.lead { color: var(--muted); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+.picker { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.picker .lbl { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-right: 4px; }
+.chip { font-size: 0.85rem; padding: 6px 12px; border-radius: 999px; }
+.chip[aria-pressed="true"] { background: var(--fg); color: var(--panel); border-color: var(--fg); }
+.chip .n { font-family: var(--f-mono); font-size: 0.72rem; color: var(--accent); margin-left: 6px; }
+.chip[aria-pressed="true"] .n { color: var(--accent); }
+.drawing { position: relative; overflow-x: auto; }
+.drawing svg { display: block; width: 100%; min-width: 640px; height: auto; user-select: none; }
+.part { cursor: pointer; }
+.dimt { cursor: text; font-family: var(--f-mono); font-weight: 600; paint-order: stroke; stroke: var(--panel); stroke-width: 0.7px; stroke-linejoin: round; }
+.dimt:focus { outline: none; }
+.dimt:focus-visible, .dimt.editing { fill: var(--accent); text-decoration: underline; }
+.hit { fill: transparent; cursor: text; }
+#editor { position: absolute; width: 84px; font-family: var(--f-mono); font-size: 1rem; padding: 4px 6px; text-align: center;
+  border: 2px solid var(--accent); border-radius: 5px; background: var(--panel); color: var(--fg); transform: translate(-50%, -50%); }
+#editor:focus { outline: none; }
+.hint { font-size: 0.85rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; }
+.hint b { color: var(--fg); font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.8rem; color: var(--muted); margin-top: 8px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { width: 18px; height: 0; border-top: 2px solid var(--fg); display: inline-block; }
+.sw.dash { border-top: 2px dashed var(--model); }
+.sw.acc { border-top-color: var(--accent); }
+.cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+@media (max-width: 760px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.group { display: grid; gap: 12px; align-content: start; }
+.group header { display: grid; gap: 2px; }
+.group header p { font-size: 0.82rem; color: var(--muted); }
+details.panel > summary { cursor: pointer; font-family: var(--f-display); font-weight: 700; }
+details.panel[open] > summary { margin-bottom: 14px; }
+.groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.f { display: grid; gap: 3px; }
+.f label { font-size: 0.78rem; font-weight: 500; color: var(--muted); }
+.f .row { display: flex; align-items: center; }
+.f input { width: 100%; min-width: 0; font-family: var(--f-mono); font-size: 1rem; padding: 7px 34px 7px 9px;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); font-variant-numeric: tabular-nums; }
+.f .unit { margin-left: -32px; width: 28px; font-family: var(--f-mono); font-size: 0.75rem; color: var(--muted); pointer-events: none; }
+.f input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.f.measured input { border-color: var(--accent); background: var(--panel); }
+.f .was { font-family: var(--f-mono); font-size: 0.7rem; color: var(--model); }
+.f.measured .was::after { content: " / measured"; color: var(--accent); }
+.f.bad input { border-color: var(--warn); }
+fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 0; padding: 12px; min-width: 0; }
+legend { font-family: var(--f-display); font-weight: 700; font-size: 0.9rem; padding: 0 4px; }
+textarea { width: 100%; min-height: 70px; font-family: var(--f-body); font-size: 0.9rem; padding: 8px; border: 1px solid var(--line);
+  border-radius: 6px; background: var(--bg); color: var(--fg); resize: vertical; box-sizing: border-box; }
+.issues { font-size: 0.85rem; display: grid; gap: 4px; }
+.issues .w { color: var(--warn); }
+.issues .ok { color: var(--ok); }
+.bar { position: sticky; bottom: 0; background: var(--panel); border-top: 1px solid var(--line);
+  padding-block: 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.bar .in { max-width: 1180px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.bar .status { flex: 1 1 220px; font-size: 0.85rem; color: var(--muted); min-width: 0; }
+button { font-family: var(--f-body); font-weight: 600; font-size: 0.9rem; border-radius: 6px; padding: 9px 16px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button:disabled { opacity: 0.5; cursor: default; }
+pre#out { font-family: var(--f-mono); font-size: 0.75rem; white-space: pre-wrap; margin: 0; color: var(--muted); }
+</style>
+
+<div class="wrap">
+  <div style="display:grid;gap:6px">
+    <h1>UPS board measurements</h1>
+    <p class="lead">Front view of the charge-indicator board on the Sesto Dx 600. Pick a part, then click any dimension on the drawing and type your caliper reading. Dashed outlines show what bezel v1.1 assumed.</p>
+  </div>
+
+  <section class="panel">
+    <div class="picker" id="picker"><span class="lbl">Part</span></div>
+    <div class="drawing" id="drawing">
+      <svg id="svg" viewBox="-20 -18 130 54" role="img" aria-label="Front view of the board with editable dimensions"></svg>
+      <input id="editor" type="text" inputmode="decimal" autocomplete="off" hidden aria-label="Dimension value in mm">
+    </div>
+    <div class="hint">
+      <span><b>Click</b> a number to edit it</span>
+      <span><b>Enter</b> saves it, <b>Esc</b> cancels</span>
+      <span><b>Tab</b> moves to the next dimension</span>
+      <span>Every x is from the board's left edge, every y from its top edge, in mm</span>
+    </div>
+    <div class="legend">
+      <span><i class="sw acc"></i>Measured</span>
+      <span><i class="sw"></i>Still the v1.1 value</span>
+      <span><i class="sw dash"></i>Bezel v1.1 outline</span>
+    </div>
+  </section>
+
+  <div class="cols">
+    <section class="panel group">
+      <header><h2>Checks</h2></header>
+      <div id="issues" class="issues"></div>
+    </section>
+    <section class="panel group">
+      <header><h2>Notes</h2><p>Anything else: parts near the edges, wires along the face, how the bezel sat.</p></header>
+      <textarea id="notes" aria-label="Notes"></textarea>
+    </section>
+  </div>
+
+  <details class="panel">
+    <summary>All values as fields</summary>
+    <form id="form" class="groups" novalidate></form>
+  </details>
+
+  <details class="panel">
+    <summary>Text version</summary>
+    <pre id="out"></pre>
+  </details>
+</div>
+
+<div class="bar"><div class="in">
+  <div class="status" id="status">Loading saved numbers...</div>
+  <button type="button" id="copy">Copy text</button>
+  <button type="button" id="reset">Reset to v1.1</button>
+  <button type="button" class="primary" id="save" disabled>Save for Claude</button>
+</div></div>
+
+<script>
+const GROUPS = [
+  { id: "board", title: "Board", short: "Board", fields: [
+    ["w", "Width", 88.2], ["h", "Height", 28.3], ["t", "Thickness", 1.6] ] },
+  { id: "usb", title: "USB stack (metal shell)", short: "USB", fields: [
+    ["x0", "Left edge x", 4.4], ["x1", "Right edge x", 19.6], ["y0", "Top edge y", 1.8], ["y1", "Bottom edge y", 17.4],
+    ["h", "Sticks out from board", 13.0] ] },
+  { id: "glass", title: "LCD lit area", short: "LCD lit area", fields: [
+    ["x0", "Left edge x", 39.2], ["x1", "Right edge x", 81.6], ["y0", "Top edge y", 5.0], ["y1", "Bottom edge y", 25.8] ] },
+  { id: "lcd", title: "LCD whole block (with frame and pin strip)", short: "LCD block", fields: [
+    ["x0", "Left edge x", 32.4], ["x1", "Right edge x", 81.6], ["y0", "Top edge y", 5.0], ["y1", "Bottom edge y", 26.0],
+    ["h", "Sticks out from board", 9.0] ] },
+  { id: "screwL", title: "Left screw head", short: "Left screw", fields: [
+    ["x", "Centre x", 26.4], ["y", "Centre y", 9.8], ["d", "Diameter", 7.6], ["h", "Head height", 2.0] ] },
+  { id: "screwR", title: "Right screw head", short: "Right screw", fields: [
+    ["x", "Centre x", 85.6], ["y", "Centre y", 7.8], ["d", "Diameter", 7.5], ["h", "Head height", 2.0] ] },
+  { id: "back", title: "Behind the board (optional)", short: null, fields: [
+    ["gap", "Board back to UPS face", 1.5] ] },
+];
+const DEF = {}, LABEL = {};
+GROUPS.forEach(g => g.fields.forEach(([k, l, v]) => { DEF[g.id + "." + k] = v; LABEL[g.id + "." + k] = g.title + ": " + l; }));
+const ORDER = GROUPS.filter(g => g.short).flatMap(g => g.fields.map(([k]) => g.id + "." + k));
+let vals = { ...DEF };
+let sel = "usb";
+let db = null;
+const isNum = Number.isFinite;
+const fmt = v => isNum(v) ? (Number.isInteger(v * 10) ? v.toFixed(1) : String(Math.round(v * 100) / 100)) : "?";
+const measured = k => isNum(vals[k]) && vals[k] !== DEF[k];
+
+/* ---------- part picker ---------- */
+const picker = document.getElementById("picker");
+for (const g of GROUPS) {
+  if (!g.short) continue;
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "chip"; b.dataset.part = g.id;
+  b.addEventListener("click", () => select(g.id));
+  picker.append(b);
+}
+function renderPicker() {
+  picker.querySelectorAll(".chip").forEach(b => {
+    const g = GROUPS.find(x => x.id === b.dataset.part);
+    const n = g.fields.filter(([k]) => measured(g.id + "." + k)).length;
+    b.setAttribute("aria-pressed", String(b.dataset.part === sel));
+    b.replaceChildren(document.createTextNode(g.short));
+    const s = document.createElement("span"); s.className = "n"; s.textContent = n + "/" + g.fields.length; b.append(s);
+  });
+}
+function select(p) { if (sel !== p) { sel = p; closeEditor(false); refresh(); } }
+
+/* ---------- form fallback ---------- */
+const form = document.getElementById("form");
+for (const g of GROUPS) {
+  const card = document.createElement("fieldset");
+  const lg = document.createElement("legend"); lg.textContent = g.title; card.append(lg);
+  const fs = document.createElement("div"); fs.className = "fields";
+  for (const [k, label] of g.fields) {
+    const key = g.id + "." + k, id = "in-" + g.id + "-" + k;
+    const f = document.createElement("div"); f.className = "f"; f.dataset.key = key;
+    f.innerHTML = '<label></label><div class="row"><input type="text" inputmode="decimal" autocomplete="off"><span class="unit">mm</span></div><span class="was"></span>';
+    f.querySelector("label").textContent = label; f.querySelector("label").htmlFor = id;
+    f.querySelector(".was").textContent = "v1.1: " + fmt(DEF[key]);
+    const inp = f.querySelector("input"); inp.id = id;
+    inp.addEventListener("input", () => { vals[key] = parseNum(inp.value); refresh(true); draft(); });
+    fs.append(f);
+  }
+  card.append(fs); form.append(card);
+}
+function parseNum(s) { const n = parseFloat(String(s).replace(",", ".")); return isNum(n) ? n : NaN; }
+function fillInputs() {
+  document.querySelectorAll(".f").forEach(f => {
+    const inp = f.querySelector("input"), v = vals[f.dataset.key];
+    if (document.activeElement !== inp) inp.value = isNum(v) ? String(v) : "";
+  });
+}
+
+/* ---------- drawing ---------- */
+const svg = document.getElementById("svg");
+const cs = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+function el(tag, attrs, parent) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const a in attrs) e.setAttribute(a, attrs[a]);
+  (parent || svg).append(e); return e;
+}
+const TIER = 4.6, FS = 1.9;
+
+function dimText(x, y, key, opts = {}) {
+  const g = el("g", {});
+  const t = el("text", { x, y, "text-anchor": opts.anchor || "middle", "font-size": FS, class: "dimt",
+    fill: measured(key) ? cs("--accent") : cs("--dim"), tabindex: 0, role: "button",
+    "aria-label": LABEL[key] + " " + fmt(vals[key]) + " mm, press Enter to edit", "data-key": key }, g);
+  if (opts.rotate) t.setAttribute("transform", "rotate(-90 " + x + " " + y + ")");
+  t.textContent = (opts.prefix || "") + fmt(vals[key]);
+  const bb = t.getBBox(), pad = 0.8;
+  const hit = el("rect", { x: bb.x - pad, y: bb.y - pad, width: bb.width + 2 * pad, height: bb.height + 2 * pad, class: "hit" });
+  if (opts.rotate) hit.setAttribute("transform", "rotate(-90 " + x + " " + y + ")");
+  g.insertBefore(hit, t);
+  const open = () => openEditor(key);
+  g.addEventListener("click", e => { e.stopPropagation(); open(); });
+  t.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+  return t;
+}
+function arrow(x, y, dx, dy, color) {
+  const L = 1.1, Wd = 0.42, px = -dy, py = dx;
+  el("path", { d: "M" + x + " " + y + " L" + (x - dx * L + px * Wd) + " " + (y - dy * L + py * Wd) +
+    " L" + (x - dx * L - px * Wd) + " " + (y - dy * L - py * Wd) + "Z", fill: color });
+}
+// horizontal dimension from x=a to x=b, drawn above the board at tier; ext lines start at featY
+function dimH(a, b, featY, tier, key) {
+  if (!isNum(a) || !isNum(b)) return;
+  const y = -3 - tier * TIER, c = measured(key) ? cs("--accent") : cs("--dim"), sw = 0.14;
+  for (const [x, fy] of [[a, a === 0 ? 0 : featY], [b, featY]]) el("line", { x1: x, y1: (isNum(fy) ? fy : 0) - 0.4, x2: x, y2: y - 0.9, stroke: c, "stroke-width": sw, opacity: 0.7 });
+  el("line", { x1: a, y1: y, x2: b, y2: y, stroke: c, "stroke-width": sw * 1.4 });
+  if (Math.abs(b - a) > 2.4) { arrow(a, y, -1, 0, c); arrow(b, y, 1, 0, c); }
+  dimText((a + b) / 2, y - 0.7, key);
+}
+// vertical dimension from y=a to y=b, drawn left of the board at tier; ext lines start at featX
+function dimV(a, b, featX, tier, key) {
+  if (!isNum(a) || !isNum(b)) return;
+  const x = -3 - tier * TIER, c = measured(key) ? cs("--accent") : cs("--dim"), sw = 0.14;
+  for (const [y, fx] of [[a, a === 0 ? 0 : featX], [b, featX]]) el("line", { x1: (isNum(fx) ? fx : 0) - 0.4, y1: y, x2: x - 0.9, y2: y, stroke: c, "stroke-width": sw, opacity: 0.7 });
+  el("line", { x1: x, y1: a, x2: x, y2: b, stroke: c, "stroke-width": sw * 1.4 });
+  if (Math.abs(b - a) > 2.4) { arrow(x, a, 0, -1, c); arrow(x, b, 0, 1, c); }
+  dimText(x - 0.7, (a + b) / 2, key, { rotate: true });
+}
+// callout below the board: leader from the part, label, editable value
+function callout(px, py, H, text, key) {
+  if (!isNum(px)) return;
+  const y = H + 4.2, c = measured(key) ? cs("--accent") : cs("--dim");
+  el("polyline", { points: px + "," + (isNum(py) ? py : H) + " " + px + "," + (y - 1.6), fill: "none", stroke: c, "stroke-width": 0.14 });
+  el("circle", { cx: px, cy: isNum(py) ? py : H, r: 0.35, fill: c });
+  const t = el("text", { x: px - 0.6, y, "text-anchor": "end", "font-size": 1.6, fill: cs("--muted"), "font-family": "Inter, sans-serif" });
+  t.textContent = text;
+  dimText(px + 0.6, y, key, { anchor: "start" });
+}
+
+function draw() {
+  svg.replaceChildren();
+  const V = vals, fg = cs("--fg"), acc = cs("--accent");
+  const W = isNum(V["board.w"]) && V["board.w"] > 10 ? V["board.w"] : DEF["board.w"];
+  const H = isNum(V["board.h"]) && V["board.h"] > 5 ? V["board.h"] : DEF["board.h"];
+  svg.setAttribute("viewBox", "-20 -18 " + (W + 34) + " " + (H + 27));
+
+  const board = el("rect", { x: 0, y: 0, width: W, height: H, rx: 0.6, fill: cs("--pcb"), stroke: sel === "board" ? acc : fg, "stroke-width": sel === "board" ? 0.5 : 0.25, class: "part" });
+  board.addEventListener("click", () => select("board"));
+
+  const box = (p, style) => {
+    const x0 = V[p + ".x0"], x1 = V[p + ".x1"], y0 = V[p + ".y0"], y1 = V[p + ".y1"];
+    if (![x0, x1, y0, y1].every(isNum) || x1 <= x0 || y1 <= y0) return;
+    const r = el("rect", { x: x0, y: y0, width: x1 - x0, height: y1 - y0, class: "part", ...style,
+      stroke: sel === p ? acc : fg, "stroke-width": sel === p ? 0.5 : 0.22 });
+    r.addEventListener("click", e => { e.stopPropagation(); select(p); });
+  };
+  const screw = p => {
+    const x = V[p + ".x"], y = V[p + ".y"], d = V[p + ".d"];
+    if (![x, y, d].every(isNum) || d <= 0) return;
+    const g = el("g", { class: "part" });
+    el("circle", { cx: x, cy: y, r: d / 2, fill: cs("--part"), stroke: sel === p ? acc : fg, "stroke-width": sel === p ? 0.5 : 0.22 }, g);
+    el("line", { x1: x - d * 0.28, y1: y, x2: x + d * 0.28, y2: y, stroke: fg, "stroke-width": 0.3 }, g);
+    el("line", { x1: x, y1: y - d * 0.28, x2: x, y2: y + d * 0.28, stroke: fg, "stroke-width": 0.3 }, g);
+    g.addEventListener("click", e => { e.stopPropagation(); select(p); });
+  };
+  box("lcd", { fill: cs("--part") });
+  box("glass", { fill: cs("--glass") });
+  box("usb", { fill: cs("--part") });
+  screw("screwL"); screw("screwR");
+
+  // bezel v1.1 assumptions, dashed, not clickable
+  const dash = { fill: "none", stroke: cs("--model"), "stroke-width": 0.28, "stroke-dasharray": "0.9 0.6", "pointer-events": "none" };
+  if (W !== DEF["board.w"] || H !== DEF["board.h"]) el("rect", { x: 0, y: 0, width: DEF["board.w"], height: DEF["board.h"], ...dash });
+  for (const p of ["lcd", "glass", "usb"]) el("rect", { x: DEF[p + ".x0"], y: DEF[p + ".y0"], width: DEF[p + ".x1"] - DEF[p + ".x0"], height: DEF[p + ".y1"] - DEF[p + ".y0"], ...dash });
+  for (const p of ["screwL", "screwR"]) el("circle", { cx: DEF[p + ".x"], cy: DEF[p + ".y"], r: DEF[p + ".d"] / 2, ...dash });
+
+  // part names on the board
+  const name = (x, y, t) => { const n = el("text", { x, y, fill: cs("--pcb-ink"), "font-size": 1.6, "font-family": "Inter, sans-serif", "font-weight": 600, "pointer-events": "none" }); n.textContent = t; };
+  if (isNum(V["usb.x0"]) && isNum(V["usb.y1"])) name(V["usb.x0"], Math.min(H - 0.6, V["usb.y1"] + 2), "USB");
+  if (isNum(V["lcd.x0"]) && isNum(V["lcd.y1"])) name(V["lcd.x0"] + 0.4, Math.min(H - 0.6, V["lcd.y1"] + 2), "LCD");
+
+  // dimensions: board always on the outer tier, the selected part on the inner two
+  dimH(0, V["board.w"], 0, 2, "board.w");
+  dimV(0, V["board.h"], 0, 2, "board.h");
+  if (sel === "board") callout(W - 6, H, H, "thickness", "board.t");
+  if (["usb", "glass", "lcd"].includes(sel)) {
+    const p = sel;
+    dimH(0, V[p + ".x0"], V[p + ".y0"], 0, p + ".x0");
+    dimH(0, V[p + ".x1"], V[p + ".y0"], 1, p + ".x1");
+    dimV(0, V[p + ".y0"], V[p + ".x0"], 0, p + ".y0");
+    dimV(0, V[p + ".y1"], V[p + ".x0"], 1, p + ".y1");
+    if (p !== "glass") callout((V[p + ".x0"] + V[p + ".x1"]) / 2, V[p + ".y1"], H, "sticks out", p + ".h");
+  }
+  if (sel === "screwL" || sel === "screwR") {
+    const p = sel, x = V[p + ".x"], y = V[p + ".y"], d = V[p + ".d"];
+    dimH(0, x, y, 0, p + ".x");
+    dimV(0, y, x, 0, p + ".y");
+    if ([x, y, d].every(isNum)) {
+      const r = d / 2, ex = x + r * 0.707, ey = y - r * 0.707, tx = Math.max(ex + 2.5, x + r + 1.5), ty = Math.min(ey - 2.5, -1.2);
+      const c = measured(p + ".d") ? cs("--accent") : cs("--dim");
+      el("polyline", { points: ex + "," + ey + " " + (tx - 0.3) + "," + ty + " " + (tx + 0.5) + "," + ty, fill: "none", stroke: c, "stroke-width": 0.14 });
+      arrow(ex, ey, (ex - tx) / Math.hypot(ex - tx, ey - ty), (ey - ty) / Math.hypot(ex - tx, ey - ty), c);
+      dimText(tx + 0.8, ty + 0.6, p + ".d", { anchor: "start", prefix: "Ø" });
+    }
+    callout(x, isNum(y) && isNum(d) ? y + d / 2 : y, H, "head height", p + ".h");
+  }
+}
+
+/* ---------- in-drawing editor ---------- */
+const editor = document.getElementById("editor"), drawing = document.getElementById("drawing");
+let editKey = null;
+function openEditor(key) {
+  if (editKey) commit();
+  const p = key.split(".")[0];
+  if (p !== sel) { sel = p; refresh(); }
+  const t = svg.querySelector('.dimt[data-key="' + key + '"]');
+  if (!t) return;
+  svg.querySelectorAll(".dimt.editing").forEach(x => x.classList.remove("editing"));
+  t.classList.add("editing");
+  const r = t.getBoundingClientRect(), c = drawing.getBoundingClientRect();
+  editor.style.left = (r.left + r.width / 2 - c.left + drawing.scrollLeft) + "px";
+  editor.style.top = (r.top + r.height / 2 - c.top + drawing.scrollTop) + "px";
+  editor.value = isNum(vals[key]) ? String(vals[key]) : "";
+  editor.title = LABEL[key];
+  editor.setAttribute("aria-label", LABEL[key] + " in mm");
+  editor.hidden = false; editKey = key;
+  editor.focus(); editor.select();
+  setStatus("Editing " + LABEL[key] + ". v1.1 had " + fmt(DEF[key]) + " mm.");
+}
+function commit() {
+  if (!editKey) return;
+  const n = parseNum(editor.value);
+  if (editor.value.trim() !== "" && isNum(n)) vals[editKey] = n;
+  else if (editor.value.trim() !== "") setStatus("That isn't a number. Kept " + fmt(vals[editKey]) + ".");
+  editKey = null; editor.hidden = true;
+  refresh(); draft();
+}
+function closeEditor(save) { if (!editKey) return; if (save) commit(); else { editKey = null; editor.hidden = true; refresh(); } }
+editor.addEventListener("keydown", e => {
+  if (e.key === "Enter") { e.preventDefault(); const k = editKey; commit(); focusDim(k); }
+  else if (e.key === "Escape") { e.preventDefault(); const k = editKey; closeEditor(false); focusDim(k); }
+  else if (e.key === "Tab") {
+    e.preventDefault();
+    const i = ORDER.indexOf(editKey), next = ORDER[(i + (e.shiftKey ? -1 : 1) + ORDER.length) % ORDER.length];
+    commit(); openEditor(next);
+  }
+});
+editor.addEventListener("blur", () => setTimeout(() => { if (editKey && document.activeElement !== editor) commit(); }, 0));
+function focusDim(k) { const t = svg.querySelector('.dimt[data-key="' + k + '"]'); if (t) t.focus(); }
+
+/* ---------- checks, text, refresh ---------- */
+function issues() {
+  const V = vals, out = [], bad = new Set();
+  for (const k in V) if (!isNum(V[k])) { out.push(["w", LABEL[k] + " is empty or not a number"]); bad.add(k); }
+  const W = V["board.w"], H = V["board.h"];
+  const nm = { usb: "USB", glass: "LCD lit area", lcd: "LCD block" };
+  for (const p of ["usb", "glass", "lcd"]) {
+    if (V[p + ".x1"] <= V[p + ".x0"]) { out.push(["w", nm[p] + ": right edge must be larger than left edge"]); bad.add(p + ".x1"); }
+    if (V[p + ".y1"] <= V[p + ".y0"]) { out.push(["w", nm[p] + ": bottom edge must be larger than top edge"]); bad.add(p + ".y1"); }
+    if (V[p + ".x1"] > W + 0.01 || V[p + ".y1"] > H + 0.01) out.push(["w", nm[p] + " goes past the board edge (fine if it really overhangs)"]);
+  }
+  if (V["glass.x0"] < V["lcd.x0"] || V["glass.x1"] > V["lcd.x1"] || V["glass.y0"] < V["lcd.y0"] || V["glass.y1"] > V["lcd.y1"])
+    out.push(["w", "The lit area should sit inside the whole LCD block"]);
+  for (const [p, n] of [["screwL", "Left screw"], ["screwR", "Right screw"]])
+    if (V[p + ".x"] - V[p + ".d"] / 2 < 0 || V[p + ".x"] + V[p + ".d"] / 2 > W + 0.01) out.push(["w", n + " head goes past the board edge"]);
+  const n = Object.keys(DEF).filter(measured).length;
+  out.unshift([n ? "ok" : "", n + " of " + Object.keys(DEF).length + " values measured"]);
+  document.querySelectorAll(".f").forEach(f => {
+    f.classList.toggle("bad", bad.has(f.dataset.key));
+    f.classList.toggle("measured", measured(f.dataset.key));
+  });
+  const box = document.getElementById("issues"); box.replaceChildren();
+  for (const [c, t] of out) { const d = document.createElement("div"); d.className = c; d.textContent = t; box.append(d); }
+  return bad.size === 0;
+}
+function text() {
+  const lines = GROUPS.map(g => g.title + ": " + g.fields.map(([k, l]) => l + " " + fmt(vals[g.id + "." + k]) + (measured(g.id + "." + k) ? "*" : "")).join(", "));
+  const n = document.getElementById("notes").value.trim();
+  if (n) lines.push("Notes: " + n);
+  lines.push("(* = measured, the rest are still the v1.1 values)");
+  return lines.join("\n");
+}
+function refresh(fromForm) {
+  draw();
+  if (!fromForm) fillInputs();
+  renderPicker();
+  const valid = issues();
+  document.getElementById("out").textContent = text();
+  document.getElementById("save").disabled = !valid || !db;
+  if (editKey) { const t = svg.querySelector('.dimt[data-key="' + editKey + '"]'); if (t) t.classList.add("editing"); }
+}
+
+function draft() { try { localStorage.setItem("ups-measure-draft", JSON.stringify({ vals, notes: document.getElementById("notes").value })); } catch (e) {} }
+function setStatus(t) { document.getElementById("status").textContent = t; }
+
+document.getElementById("notes").addEventListener("input", () => { refresh(); draft(); });
+document.getElementById("reset").addEventListener("click", () => { vals = { ...DEF }; refresh(); draft(); setStatus("Reset to the v1.1 values (not saved yet)."); });
+document.getElementById("copy").addEventListener("click", () => {
+  const t = text();
+  navigator.clipboard.writeText(t).then(() => setStatus("Copied. Paste it into the chat."), () => {
+    const d = document.querySelectorAll("details")[1]; d.open = true;
+    const r = document.createRange(); r.selectNodeContents(document.getElementById("out"));
+    const s = getSelection(); s.removeAllRanges(); s.addRange(r); setStatus("Text selected under Text version. Copy it with Ctrl+C.");
+  });
+});
+document.getElementById("save").addEventListener("click", async () => {
+  if (!db) return;
+  if (editKey) commit();
+  const btn = document.getElementById("save"); btn.disabled = true; setStatus("Saving...");
+  try {
+    await db.doc("measurements/board").set({ values: vals, measured: Object.keys(DEF).filter(measured), notes: document.getElementById("notes").value, savedAt: new Date().toISOString() });
+    setStatus("Saved " + new Date().toLocaleTimeString() + ". Tell Claude in the chat that the numbers are in.");
+  } catch (e) { setStatus("Couldn't save (" + ((e && e.code) || "error") + "). Use Copy text and paste it into the chat instead."); }
+  refresh();
+});
+svg.addEventListener("click", e => { if (e.target === svg) closeEditor(true); });
+window.addEventListener("resize", () => { if (editKey) { const k = editKey; commit(); openEditor(k); } });
+
+try { const d = JSON.parse(localStorage.getItem("ups-measure-draft") || "null"); if (d && d.vals) { vals = { ...DEF, ...d.vals }; document.getElementById("notes").value = d.notes || ""; } } catch (e) {}
+refresh();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => refresh());
+new MutationObserver(() => refresh()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => refresh());
+
+(async () => {
+  const none = "Saving isn't available here. Use Copy text and paste it into the chat.";
+  const timer = setTimeout(() => setStatus(none), 10000);
+  db = window.claude && window.claude.use ? await window.claude.use("db") : null;
+  clearTimeout(timer);
+  if (!db) { setStatus(none); refresh(); return; }
+  try {
+    const snap = await db.doc("measurements/board").get();
+    if (snap.exists) {
+      const s = snap.data();
+      if (s && s.values) { vals = { ...DEF, ...s.values }; document.getElementById("notes").value = s.notes || ""; }
+      setStatus("Loaded the numbers saved " + (s && s.savedAt ? new Date(s.savedAt).toLocaleString() : "earlier") + ".");
+    } else setStatus("Nothing saved yet. Click a dimension on the drawing to start.");
+  } catch (e) { setStatus("Couldn't load saved numbers. You can still measure and Save."); }
+  refresh();
+})();
+</script>
