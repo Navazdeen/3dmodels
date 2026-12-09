@@ -1,0 +1,16 @@
+Aari pattern scale + gear set: print notes
+PLA, 0.4 nozzle, 0.2 mm layers (0.12 mm for gear ring/wheels if you can), 3 walls,
+20 % infill, no supports. Print every part flat, labelled face up (as exported).
+
+1. coupon.stl FIRST (plus mesh_ring.stl + mesh_wheel.stl). On cloth, with your own
+   fine pen and pencil:
+   - Row 1 pen holes / row 2 slots: columns marked by 1..5 notches on the top edge
+     = clearance 0.1 / 0.2 / 0.3 / 0.4 / 0.5 mm. Report the SMALLEST column whose
+     hole and slot your pen traces cleanly (tip goes in, no catching).
+   - Row 3 pin holes (1..3 notches = +0.1 / +0.2 / +0.3 mm): report the one that
+     holds your sewing pin snugly but lets the coupon turn.
+   - Run chalk and pencil along the outer bevelled edge: does the line land right
+     at the edge?
+   - Put the 30-tooth wheel against the ring segment and roll it: smooth, tight,
+     or loose?
+2. After the clearances are set: scale.stl, ring.stl, wheel30..wheel52.stl.

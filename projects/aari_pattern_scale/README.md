@@ -14,4 +14,4 @@ plus a separate 96-tooth ring and 5 wheels for looping mandala patterns.
 Measurement page: https://claude.ai/artifact/HF5cN4gy5Qz4jwfsd36Z3g (saves to db doc measurements/tools;
 Claude copies it to measured/measurements.json).
 
-Status: measured (pen 1.0, pencil 2.0, chalk 2.0, pin 0.6 mm); holes sized for the pen.
+Status: coupon v0.1 released (copyparty /stl/aari_pattern_scale/v0.1/); waiting for coupon results before v1.0.
