@@ -2,7 +2,7 @@
 
 Run: ~/.venvs/3dmodels/bin/pytest projects/aari_pattern_scale/tests -v
 """
-import ast, os, re, subprocess, tempfile
+import ast, os, re, subprocess, sys, tempfile
 import numpy as np
 import trimesh
 from shapely.geometry import Polygon, MultiPolygon
@@ -45,18 +45,26 @@ def scad_echo(exprs, include="params.scad", defs=None):
     return vals
 
 
-def export_stl(scad, part, defs=None):
-    """Export PART=<part> of <scad> (path relative to the project) to stl/ and load it."""
-    key = (scad, part, tuple(sorted((defs or {}).items())))
+def export_stl(scad, part, defs=None, stacked=False):
+    """Export PART=<part> of <scad> (path relative to the project) to stl/ and load it.
+    stacked=True builds it layer by layer with common/tools/stack_layers.py."""
+    key = (scad, part, tuple(sorted((defs or {}).items())), stacked)
     if key in _cache:
         return _cache[key]
     os.makedirs(STL_DIR, exist_ok=True)
-    name = "%s.stl" % part if not defs else "%s_%d.stl" % (part, abs(hash(key)) % 10**6)
+    name = part + ("_stacked" if stacked and part.startswith("bevel") else "")
+    name = "%s.stl" % name if not defs else "%s_%d.stl" % (name, abs(hash(key)) % 10**6)
     out = os.path.join(STL_DIR, name)
-    r = subprocess.run(["openscad", "-q", "-o", out, "-D", 'PART="%s"' % part] + _defs_args(defs)
-                       + [os.path.join(PROJ, scad)], capture_output=True, text=True)
-    if r.returncode != 0 or not os.path.exists(out):
-        raise RuntimeError(r.stderr)
+    if stacked:
+        sys.path.insert(0, os.path.join(PROJ, "..", "..", "common", "tools"))
+        import stack_layers
+        d = ["%s=%s" % (k, v if not isinstance(v, str) else '"%s"' % v) for k, v in (defs or {}).items()]
+        stack_layers.build(os.path.join(PROJ, scad), part, out, d)
+    else:
+        r = subprocess.run(["openscad", "-q", "-o", out, "-D", 'PART="%s"' % part] + _defs_args(defs)
+                           + [os.path.join(PROJ, scad)], capture_output=True, text=True)
+        if r.returncode != 0 or not os.path.exists(out):
+            raise RuntimeError(r.stderr)
     m = trimesh.load(out, force="mesh")
     _cache[key] = m
     return m

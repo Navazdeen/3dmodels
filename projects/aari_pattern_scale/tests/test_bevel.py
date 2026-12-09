@@ -6,9 +6,11 @@ T, LAND, W = scad_echo(["t", "land", "w"])
 C = Point(10, 10)
 
 
-@pytest.fixture(scope="module")
-def mesh():
-    return export_stl("tests/bevel_sample.scad", "bevel_sample")
+@pytest.fixture(scope="module", params=["bevel_sample", "bevel_plate_sample", "stacked"])
+def mesh(request):
+    if request.param == "stacked":   # same plate, layers exported separately and merged in Python
+        return export_stl("tests/bevel_plate_sample.scad", "bevel_plate_sample", stacked=True)
+    return export_stl("tests/%s.scad" % request.param, request.param)
 
 
 def hole_r(mesh, z):
@@ -44,3 +46,15 @@ def test_outer_bevel(mesh):
 def test_one_body(mesh):
     assert mesh.is_watertight
     assert len(mesh.split(only_watertight=False)) == 1
+
+
+@pytest.mark.parametrize("stacked", [False, True])
+def test_plate_face_cuts(stacked):
+    m = export_stl("tests/bevel_plate_sample.scad", "bevel_plate_sample", stacked=stacked)
+    from shapely.geometry import Point
+    for z, groove, label, dimple in [(0.1, True, False, False), (T / 2, False, False, False),
+                                     (T - 0.1, True, True, True), (T - 0.6, False, False, True)]:
+        sec = mid_section(m, z).geoms[0]
+        assert sec.contains(Point(2.3, 4)) != groove, ("groove", z)
+        assert sec.contains(Point(16, 16)) != label, ("label", z)
+        assert sec.contains(Point(15, 4)) != dimple, ("dimple", z)
