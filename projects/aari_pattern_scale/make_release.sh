@@ -4,6 +4,8 @@
 #        bash make_release.sh v1.0 scale ring wheel30 wheel36 wheel40 wheel45 wheel52 coupon
 set -euo pipefail
 VER="${1:?usage: $0 <version> <part> [part ...]}"; shift
+[[ "$VER" =~ ^v[0-9]+(\.[0-9]+)*$ ]] || { echo "invalid version '$VER' (expected e.g. v1.0)"; exit 2; }
+for p in "$@"; do [[ "$p" =~ ^[a-z0-9_]+$ ]] || { echo "invalid part name '$p'"; exit 2; }; done
 [ $# -gt 0 ] || { echo "name at least one part"; exit 1; }
 cd "$(dirname "$0")"
 grep -q '^MEASURED = true;' params.scad || { echo "params.scad: MEASURED is false, refusing to release"; exit 1; }

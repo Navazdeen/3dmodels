@@ -12,7 +12,9 @@ LAYER = -1;                    // >= 0: one layer only (stack_layers.py)
 echo("LAYERS", bevel_layers(t));
 fn = 24;
 font = "DejaVu Sans:style=Bold";
-groove_w = 0.6;
+groove_w = 0.8;              // >= 0.8 so bed-face grooves survive first-layer squish
+label_size = 3;
+win_r = (edge_d + clr) / 2;  // windows are cut as a pencil/chalk tip of this radius can trace them
 
 module pen_circle(d) { rotate(180 / fn) circle(r = circ_r(d / 2, fn), $fn = fn); }
 module slot(a, b, d) { hull() { translate(a) pen_circle(d); translate(b) pen_circle(d); } }
@@ -53,11 +55,21 @@ module arcs2d() {
 
 function _bb(P) = [[min([for (p = P) p[0]]), min([for (p = P) p[1]])], [max([for (p = P) p[0]]), max([for (p = P) p[1]])]];
 
+module traceable(r) { offset(r = r, $fn = 48) offset(delta = -r) children(); }
+
 module windows2d() {
     m = mango(); b = _bb(m);
-    translate(mango_o - (b[0] + b[1]) / 2) polygon(m);
-    translate(leaf_o) polygon(leaf());
-    translate(divider_o) { pen_circle(w); translate([0, petal_r0]) polygon(petal()); }
+    traceable(win_r) translate(mango_o - (b[0] + b[1]) / 2) polygon(m);
+    traceable(win_r) translate(leaf_o) polygon(leaf());
+    translate(divider_o) {
+        pen_circle(pin_d + pin_clr);                       // the rosette turns on the sewing pin
+        traceable(win_r) translate([0, petal_r0]) polygon(petal(petal_len));
+        // see-through index holes: the reference line on the cloth shows through
+        a16 = [for (k = [0 : 15]) k * 22.5];
+        for (a = a16) rotate(a) translate([mark_r[0], 0]) pen_circle(w);
+        for (k = [0 : 11]) let(a = k * 30) if (len([for (b = a16) if (abs(b - a) < 0.01) b]) == 0)
+            rotate(a) translate([mark_r[1], 0]) pen_circle(w);
+    }
 }
 
 module border2d() {
@@ -69,14 +81,7 @@ module groove(p, ang, len_in, len_out = 1) {
 }
 
 module ruler_grooves2d() {
-    for (i = [0 : 18]) groove([ruler_x0 + 10 * i, top_y], -90, i % 5 == 0 ? 5 : 4);
-}
-module divider_grooves2d() {
-    a16 = [for (k = [0 : 15]) k * 22.5];
-    a12 = [for (k = [0 : 11]) k * 30];
-    for (a = a16) translate(divider_o) rotate(a) translate([mark_r[0], -groove_w / 2]) square([mark_r[1] - mark_r[0], groove_w]);
-    for (a = a12) if (len([for (b = a16) if (abs(b - a) < 0.01) b]) == 0)
-        translate(divider_o) rotate(a) translate([mark_r[0], -groove_w / 2]) square([mark_r[2] - mark_r[0], groove_w]);
+    for (i = [0 : 18]) groove([ruler_x0 + 10 * i, top_y], -90, i % 5 == 0 ? 3.5 : 2.5);
 }
 module grad_grooves2d() {
     for (m = grad_marks_placed) groove([m[0], m[1]], m[2] + 90, 3);
@@ -87,10 +92,10 @@ module wave_grooves2d() {
 }
 
 module labels2d() {
-    for (i = [0 : 18]) translate([ruler_x0 + 10 * i, top_y - 8]) text(str(i), size = 2.6, font = font, halign = "center");
-    for (i = [1 : 8]) translate(compass_o + [10 * i, 3.6]) text(str(i), size = 2.2, font = font, halign = "center");
+    for (i = [0 : 18]) translate([ruler_x0 + 10 * i, top_y - 7.6]) text(str(i), size = label_size, font = font, halign = "center");
+    for (i = [1 : 8]) translate(compass_o + [10 * i, 2.6]) text(str(i), size = label_size, font = font, halign = "center");
     for (m = grad_marks_placed)
-        translate([m[0], m[1]]) rotate(m[2]) translate([0, 4.5]) text(str(m[3]), size = 2.2, font = font, halign = "center");
+        translate([m[0], m[1]]) rotate(m[2]) translate([0, 4.5]) text(str(m[3]), size = label_size, font = font, halign = "center");
 }
 
 // every boolean is 2D per layer (bevel_plate): renders in seconds instead of minutes
@@ -98,7 +103,7 @@ module scale() {
     bevel_plate(t, land, layer = LAYER) {
         outline2d();
         union() { compass2d(); grids2d(); arcs2d(); windows2d(); border2d(); }
-        union() { ruler_grooves2d(); divider_grooves2d(); grad_grooves2d(); wave_grooves2d(); }
+        union() { ruler_grooves2d(); grad_grooves2d(); wave_grooves2d(); }
         labels2d();
         translate(compass_o) circle(d = 6, $fn = 48);
     }

@@ -65,3 +65,19 @@ def test_wheel_fits_ring(z):
         w = affinity.rotate(wheel0, -alpha * a / (z / 2), origin=(0, 0))
         w = affinity.translate(w, a * math.cos(math.radians(alpha)), a * math.sin(math.radians(alpha)))
         assert w.intersection(ring).area < 0.01, (z, alpha)
+
+
+@pytest.mark.parametrize("z", WHEELS)
+def test_wheel_label_clearance(z):
+    # I3: the engraved tooth count keeps >= 0.8 mm from the pen holes' top-face openings
+    m = export_stl("gears.scad", "wheel%d" % z, stacked=True)
+    top = mid_section(m, T_WHEEL - 0.2).geoms[0]
+    mid = mid_section(m).geoms[0]
+    hs = [Polygon(r) for r in top.interiors]
+    pens = [h for h in hs if any(h.intersects(Polygon(r)) for r in mid.interiors)]
+    glyphs = [h for h in hs if h not in pens]
+    assert glyphs
+    for g in glyphs:
+        assert g.exterior.distance(top.exterior) >= 0.8
+        for p in pens:
+            assert g.distance(p) >= 0.8, (z, g.centroid, p.centroid)

@@ -25,14 +25,15 @@ module ring() { linear_extrude(t_ring) ring2d(ring_z, gear_m, ring_od); }
 
 module wheel(z) {
     holes = spiral_holes(z);
-    // label sits opposite the last hole, half way out
-    la = 40 * (len(holes) - 1) + 180;
-    lr = (root_r(z, gear_m) - 2.5) / 2;
+    // label goes where it is farthest from every pen hole (final review: it ran into one)
+    cand = [for (r = [4 : 1 : root_r(z, gear_m) - 4]) for (a = [0 : 10 : 350]) [r * cos(a), r * sin(a)]];
+    score = [for (c = cand) min([for (h = holes) norm(c - h)])];
+    best = cand[search(max(score), score)[0]];
     bevel_plate(t_wheel, land, layer = LAYER, bevel_outline = false) {
         gear2d(z, gear_m);
         for (p = holes) translate(p) pen_circle(w);
         union() {}
-        translate([lr * cos(la), lr * sin(la)]) text(str(z), size = 3, font = font, halign = "center", valign = "center");
+        translate(best) text(str(z), size = 3, font = font, halign = "center", valign = "center");
         union() {}
     }
 }

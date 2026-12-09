@@ -31,10 +31,11 @@ function _fit(P, L) = let(k = L / _span(P)) [for (p = P) k * p];
 
 // mango / paisley: body with a curled tail (from the approved sketch path)
 function mango(L = 25, n = 20) =
+    // tail widened (final review) so a 2 mm chalk/pencil tip loses ~1.4 mm of it, not 2.6
     let(S = [[[0, 60], [0, 10], [70, -5], [85, 35]],
-             [[85, 35], [95, 65], [65, 90], [35, 85]],
-             [[35, 85], [20, 83], [13, 95], [23, 107]],
-             [[23, 107], [5, 100], [-2, 80], [0, 60]]],
+             [[85, 35], [95, 65], [65, 90], [38, 88]],
+             [[38, 88], [24, 90], [24, 100], [28, 112]],
+             [[28, 112], [2, 104], [-4, 82], [0, 60]]],
         P = [for (s = S) for (i = [0 : n - 1]) let(q = _cubic(s[0], s[1], s[2], s[3], i / n)) [q[0], -q[1]]])
     _fit(P, L);
 

@@ -14,3 +14,13 @@ PLA, 0.4 nozzle, 0.2 mm layers (0.12 mm for gear ring/wheels if you can), 3 wall
    - Put the 30-tooth wheel against the ring segment and roll it: smooth, tight,
      or loose?
 2. After the clearances are set: scale.stl, ring.stl, wheel30..wheel52.stl.
+   If your first layer squishes wide (elephant's foot), turn on your slicer's
+   elephant-foot compensation so the 0.8 mm marks on the bed face stay open.
+
+Using the scale
+- Fine pen only: compass holes, dot grids, arc slots, border slots, divider index holes.
+- Pencil or chalk too: every outer edge, the mango / leaf / petal windows,
+  the graduated curve and the wave edge.
+- Compass and rosettes pivot on a sewing pin through the pivot / centre hole.
+- Rosette: draw one line on the cloth through the centre; turn the scale until
+  the next index hole sits on the line (outer ring = 16 steps, inner = 12-only).

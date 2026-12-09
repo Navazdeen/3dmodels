@@ -83,24 +83,6 @@ def test_arcs_open(mid):
         assert abs(s - 2 * r) < 0.1
 
 
-def mark_angles(poly):
-    out = []
-    for h in holes(poly):
-        c = h.centroid
-        r = math.hypot(c.x - DIV[0], c.y - DIV[1])
-        if MARK_R[0] - 0.5 <= r <= MARK_R[1] + 0.5 and h.area < 5:
-            out.append(math.degrees(math.atan2(c.y - DIV[1], c.x - DIV[0])) % 360)
-    return sorted(out)
-
-
-def test_divider(mesh):
-    want = sorted(set([round(k * 22.5, 3) % 360 for k in range(16)] + [k * 30.0 for k in range(12)]))
-    for z in (0.2, T - 0.2):
-        got = mark_angles(face(mesh, z))
-        assert len(got) == 24 == len(want)
-        assert all(abs(a - b) < 0.2 for a, b in zip(got, want))
-
-
 def test_webs(mid):
     hs = holes(mid)
     ext = mid.exterior
@@ -151,7 +133,7 @@ def test_dimple(mesh):
 def test_petal_window(mid):
     p = [h for h in holes(mid) if h.contains(Point(DIV[0], DIV[1] + 10))]
     assert len(p) == 1
-    assert abs((p[0].bounds[3] - p[0].bounds[1]) - 20) < 0.5
+    assert abs((p[0].bounds[3] - p[0].bounds[1]) - 20) < 0.5   # after tip rounding
 
 
 def test_grad_marks(mesh):
@@ -173,3 +155,76 @@ def test_wave_edge(mid, mesh):
     crest = [p for p in wave if p[0] == wave[:, 0].min()]
     for x, y in crest[1:-1]:
         assert not f.contains(Point(x + 1.5, y))
+
+
+# ---- final-review fixes ----
+
+def through_marks(mid):
+    out = []
+    for h in holes(mid):
+        c = h.centroid
+        r = math.hypot(c.x - DIV[0], c.y - DIV[1])
+        if 23 <= r <= 27.5 and round_hole(h):
+            out.append((r, math.degrees(math.atan2(c.y - DIV[1], c.x - DIV[0])) % 360))
+    return out
+
+
+def test_divider_marks_see_through(mid):
+    # I1: index marks are through-holes so the reference line on the cloth shows through
+    m = through_marks(mid)
+    a16 = sorted(round(k * 22.5, 3) for k in range(16))
+    only12 = sorted(a for a in (k * 30.0 for k in range(12)) if all(abs(a - b) > 0.01 for b in a16))
+    got16 = sorted(a for r, a in m if r > 25)
+    got12 = sorted(a for r, a in m if r <= 25)
+    assert len(got16) == 16 and all(abs(a - b) < 0.2 for a, b in zip(got16, a16))
+    assert len(got12) == 8 and all(abs(a - b) < 0.2 for a, b in zip(got12, only12))
+
+
+def test_divider_centre_is_pin_hole(mid):
+    # I1 follow-up: the rosette turns on the sewing pin, so the centre hole is pin-sized
+    c = [h for h in holes(mid) if h.contains(Point(DIV))]
+    assert len(c) == 1 and abs(c[0].exterior.distance(Point(DIV)) - (PIN_D + PIN_CLR) / 2) < 0.03
+
+
+def glyphs_and_others(mesh, z_top, t):
+    top = face(mesh, z_top)
+    others = holes(face(mesh, t / 2)) + holes(face(mesh, 0.2))
+    gl, nongl = [], []
+    for h in holes(top):
+        (nongl if any(h.intersects(o) for o in others) else gl).append(h)
+    return top, gl, nongl
+
+
+def test_label_size(mesh):
+    # I2: label digits at least 3 mm tall (spec)
+    _, gl, _ = glyphs_and_others(mesh, T - 0.2, T)
+    ruler = [h for h in gl if h.bounds[1] > H - 12]
+    assert len(ruler) >= 19
+    assert min(h.bounds[3] - h.bounds[1] for h in ruler if (h.bounds[2] - h.bounds[0]) > 0.8) >= 2.9
+
+
+def test_label_clearance(mesh):
+    # I2/Minor 1: engraved text keeps >= 0.8 mm from every other cut and from the edge on the top face
+    top, gl, nongl = glyphs_and_others(mesh, T - 0.2, T)
+    for g in gl:
+        assert g.exterior.distance(top.exterior) >= 0.8, g.centroid
+        for o in nongl:
+            assert g.distance(o) >= 0.8, (g.centroid, o.centroid)
+
+
+@pytest.mark.parametrize("o", ["mango", "leaf", "petal"])
+def test_windows_reachable(mid, o):
+    # I4: every part of each window can be reached by a pencil/chalk tip
+    pt = {"mango": MANGO, "leaf": LEAF, "petal": (DIV[0], DIV[1] + 10)}[o]
+    win = [h for h in holes(mid) if h.contains(Point(pt))][0]
+    r = (EDGE_D + CLR) / 2
+    assert win.hausdorff_distance(win.buffer(-r).buffer(r)) <= 0.5
+
+
+def test_bed_face_grooves_wide(mesh):
+    # I6: grooves on the bed face survive first-layer squish: >= 0.8 mm wide
+    f = face(mesh, 0.1)
+    cut = f.intersection(LineString([(-5, H - 2), (205, H - 2)]))
+    segs = sorted(getattr(cut, "geoms", [cut]), key=lambda s: s.bounds[0])
+    gaps = [b.bounds[0] - a.bounds[2] for a, b in zip(segs, segs[1:])]
+    assert len(gaps) == 19 and min(gaps) >= 0.8 - 0.01
