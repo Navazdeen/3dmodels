@@ -11,6 +11,7 @@ projects/
   kobra2neo_nozzle_cam/  nozzle camera mount for Anycubic Kobra 2 Neo
   bench_drill_press/     3D-printed bench drill press (PCB drilling + heat-set inserts); current model in v3/
   ups_charge_indicator/  snap-on front bezel for the UPS battery display/USB board; release/ + copyparty upload
+  aari_pattern_scale/    aari embroidery drawing scale (7 pattern systems) + gear ring/wheels
 ```
 
 Each project folder holds its `.scad` source, exported `stl/`, previews and
