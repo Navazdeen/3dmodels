@@ -33,7 +33,8 @@ module bevel_cut(t, land, dz = 0.2) {
 // layer >= 0 emits only that layer, for common/tools/stack_layers.py, which
 // exports layers one by one and merges them with manifold3d (minutes -> seconds).
 function bevel_layers(t, dz = 0.2) = ceil(t / dz);
-module bevel_plate(t, land, dz = 0.2, groove_layers = 2, dimple_layers = 4, layer = -1) {
+// bevel_outline = false keeps the outline's walls straight (gear teeth) and bevels only the cuts.
+module bevel_plate(t, land, dz = 0.2, groove_layers = 2, dimple_layers = 4, layer = -1, bevel_outline = true) {
     n = ceil(t / dz);
     h = t / n;
     for (i = (layer < 0 ? [0 : n - 1] : [layer : layer])) {
@@ -42,7 +43,7 @@ module bevel_plate(t, land, dz = 0.2, groove_layers = 2, dimple_layers = 4, laye
         translate([0, 0, z0 - (i == 0 ? 0 : 0.001)])
             linear_extrude(h + (i == 0 || i == n - 1 ? 0.001 : 0.002))
                 difference() {
-                    offset(delta = -b) children(0);
+                    offset(delta = bevel_outline ? -b : 0) children(0);
                     offset(delta = b) children(1);
                     if (i < groove_layers || i >= n - groove_layers) children(2);
                     if (i >= n - groove_layers) children(3);

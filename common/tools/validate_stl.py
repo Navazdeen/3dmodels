@@ -25,12 +25,22 @@ OVERHANG_MAX, BRIDGE_MAX = 45.0, 20.0
 BED_EPS = 0.05
 
 
+def _cast(mesh, origins, dirs, chunk=4000):
+    """First hits, in chunks: trimesh's no-embree ray engine allocates per-ray candidate
+    arrays, and casting 100k+ rays at once needs several GB (crashed on a 114k-face part)."""
+    L, R = [np.zeros((0, 3))], [np.zeros(0, int)]
+    for s in range(0, len(origins), chunk):
+        l, r, _ = mesh.ray.intersects_location(origins[s:s + chunk], dirs[s:s + chunk], multiple_hits=False)
+        L.append(l); R.append(np.asarray(r, int) + s)
+    return np.concatenate(L), np.concatenate(R)
+
+
 def thickness(mesh):
     """Local thickness per face: distance along -normal to the opposite surface."""
     c = mesh.triangles_center
     n = mesh.face_normals
     origins = c - n * 1e-3
-    locs, idx_ray, idx_tri = mesh.ray.intersects_location(origins, -n, multiple_hits=False)
+    locs, idx_ray = _cast(mesh, origins, -n)
     t = np.full(len(c), np.inf)
     d = np.linalg.norm(locs - origins[idx_ray], axis=1)
     t[idx_ray] = d
@@ -41,7 +51,7 @@ def thickness(mesh):
     near = np.where(t < STEP)[0]
     if len(near):
         o2 = origins[near] - n[near] * STEP
-        l2, r2, _ = mesh.ray.intersects_location(o2, -n[near], multiple_hits=False)
+        l2, r2 = _cast(mesh, o2, -n[near])
         t[near] = np.inf
         t[near[r2]] = STEP + np.linalg.norm(l2 - o2[r2], axis=1)
     # Rays still graze thread flanks and knurls. Confirm every face under 1 mm by probing into the
