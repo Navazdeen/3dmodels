@@ -7,8 +7,8 @@ pen_d    = 1.0;   // fine pen tip cone, 2.5 mm up from the point
 pencil_d = 2.0;   // pencil tip cone, 2.5 mm up from the point
 chalk_d  = 2.0;   // chalk point width
 pin_d    = 0.6;   // sewing pin shank
-clr      = 0.3;   // tip clearance, set by the coupon
-pin_clr  = 0.2;   // pin hole clearance, set by the coupon
+clr      = 0.3;   // tip clearance: coupon v0.1 result (owner, 2026-12-09)
+pin_clr  = 0.2;   // pin hole clearance: not reported from the coupon, default kept
 
 // --- derived ---
 tip_d  = pen_d;                  // holes and slots are sized for the fine pen (owner decision)
