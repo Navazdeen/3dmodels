@@ -15,4 +15,4 @@ plus a separate 96-tooth ring and 5 wheels for looping mandala patterns.
 Measurement page: https://claude.ai/artifact/HF5cN4gy5Qz4jwfsd36Z3g (saves to db doc measurements/tools;
 Claude copies it to measured/measurements.json).
 
-Status: v1.0 released (copyparty /stl/aari_pattern_scale/v1.0/).
+Status: v1.1 released (copyparty /stl/aari_pattern_scale/v1.1/): windows +0.5 mm clearance for pencil/chalk.
