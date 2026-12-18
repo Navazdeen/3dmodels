@@ -7,7 +7,7 @@ is unsupported. reach = layer_h (a 45 deg overhang) plus 0.1 for the extrusion o
 Each unsupported piece is classified:
   FLOAT   no contact at all with layer k-1 (an island in mid-air: the slicer's "floating region")
   BRIDGE  held on opposite sides or all round (> 60 % of its outline supported), span = its narrow width (< 20 mm ok)
-  LEDGE   held on one side only: a flat overhang; WARN above 1.0 mm wide, FAIL above 3 mm
+  LEDGE   held on one side only: a flat overhang; WARN above 1.0 mm wide, FAIL above 1.5 mm (owner, 2026-12-18)
 Usage: python3 support_check.py part.stl [...] [--layer 0.2]
 """
 import sys, argparse
@@ -16,7 +16,7 @@ import trimesh
 from shapely.geometry import Polygon, MultiPolygon
 from shapely.ops import unary_union
 
-BRIDGE_MAX, LEDGE_WARN, LEDGE_FAIL, MIN_AREA = 20.0, 1.0, 3.0, 0.5
+BRIDGE_MAX, LEDGE_WARN, LEDGE_FAIL, MIN_AREA = 20.0, 1.0, 1.5, 0.5     # one-sided ledges: max 1.5 (owner, 2026-12-18)
 
 
 def layer_polys(m, z):
@@ -35,6 +35,31 @@ def width(g):
         mid = (lo + hi) / 2
         lo, hi = (mid, hi) if not g.buffer(-mid).is_empty else (lo, mid)
     return 2 * lo
+
+
+def opposite_span(g, held):
+    """if the held parts of g's outline are at both ends of its long axis (a strip bridging a window or slot), return the
+    span between them; else None. Each end must be held across most of the strip's width, so a ledge hanging off one
+    side with support touching its two corners is not mistaken for a bridge"""
+    r = g.minimum_rotated_rectangle
+    if r.geom_type != "Polygon":
+        return None
+    p = np.array(r.exterior.coords)[:4]
+    e = [p[1] - p[0], p[2] - p[1]]
+    a = e[0] if np.linalg.norm(e[0]) >= np.linalg.norm(e[1]) else e[1]
+    L, W = np.linalg.norm(a), min(np.linalg.norm(e[0]), np.linalg.norm(e[1]))
+    if W < 1e-6 or L < 1.5 * W:
+        return None
+    u = a / L
+    t0 = min(np.dot(q, u) for q in p)
+    near = [0.0, 0.0]                              # held length within W of each end
+    for s in (held.geoms if hasattr(held, "geoms") else [held]):
+        for c in [np.array(s.coords)]:
+            for i in range(len(c) - 1):
+                m = (c[i] + c[i + 1]) / 2;  ln = np.linalg.norm(c[i + 1] - c[i]);  t = np.dot(m, u) - t0
+                if t < W: near[0] += ln
+                elif t > L - W: near[1] += ln
+    return L if min(near) > 0.7 * W else None
 
 
 def check(path, lh=0.2):
@@ -65,10 +90,13 @@ def check(path, lh=0.2):
             frac = edge.intersection(sup.buffer(0.05)).length / edge.length if edge.length else 0
             held = edge.intersection(sup.buffer(0.05))
             sides = len(held.geoms) if hasattr(held, "geoms") else (0 if held.is_empty else 1)
+            span = opposite_span(g, held) if sides >= 2 else None
             if not touches:
                 kind, lvl = "FLOAT", "FAIL"
             elif frac > 0.6 or (sides >= 2 and frac > 0.3):
                 kind, lvl = "BRIDGE", ("FAIL" if w > BRIDGE_MAX else "ok")
+            elif span is not None:                 # a strip held at its two ends (a window's or slot's top edge)
+                kind, lvl = "BRIDGE", ("FAIL" if span > BRIDGE_MAX else "ok")
             else:
                 kind, lvl = "LEDGE", ("FAIL" if w > LEDGE_FAIL else "WARN" if w > LEDGE_WARN else "ok")
             if lvl != "ok":
